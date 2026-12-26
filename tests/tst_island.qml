@@ -68,6 +68,15 @@ Item {
         name: "Island"
         when: windowShown
 
+        // The island ships Arabic, and therefore a right-to-left layout, but these tests were
+        // written for a left-to-right interface: they click in left-to-right coordinates and
+        // expect the arrow keys to seek the way a left-to-right reader expects. Pin the language
+        // so they test behaviour rather than whatever this machine's settings say. The Arabic
+        // direction has its own case in tst_language.qml.
+        function initTestCase() {
+            Tr.language = "en"
+        }
+
         function make(props, withTimer) {
             const fake = props === null ? null : stage.fakePlayer(props)
             const timer = withTimer ? createTemporaryObject(timerFake, stage) : null

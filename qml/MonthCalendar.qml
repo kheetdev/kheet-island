@@ -129,6 +129,8 @@ Column {
 
     Grid {
         columns: 7
+        // Sunday on the right in an Arabic layout, so the week reads the way it is written.
+        layoutDirection: Tr.rtl ? Qt.RightToLeft : Qt.LeftToRight
         // A 6-week month packs tighter so it takes no more room than a 5-week one.
         readonly property bool sixWeeks: cal.cells.length > 35
         rowSpacing: sixWeeks ? 0 : 4
