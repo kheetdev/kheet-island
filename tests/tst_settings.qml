@@ -1,10 +1,7 @@
 import QtQuick
 import QtCore
 import QtTest
-// The built module, not the source directory: a singleton is only a singleton when
-// a qmldir says so, and the source directory has none. Importing the module is what
-// makes Tr the object the app uses.
-import Island
+import "../qml"
 import "../qml/logic.js" as L
 
 TestCase {

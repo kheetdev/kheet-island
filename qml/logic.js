@@ -790,7 +790,9 @@ function ownColors(t, over, glass) {
         out.mid = on(t.window, over.dim, 0.8)
     }
     if (over.card) {
-        const card = cardSurface(t.window, over.card)
+        // On glass the card is already a thin layer of its colour over the island's base, which is
+        // the tint itself; used solid, it keeps the base and takes the colour only as a tint.
+        const card = glass ? over.card : cardSurface(t.window, over.card)
         out.base = glass ? faded(card, 0.09) : card
         out.alternateBase = glass ? faded(card, 0.14) : on(card, out.windowText, 0.05)
     }
