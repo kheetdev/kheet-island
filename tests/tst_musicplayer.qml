@@ -20,6 +20,14 @@ Rectangle {
 
     TestCase {
         name: "MusicPlayer"
+
+        // The interface is Arabic by default and these assertions are English, so the file says which
+        // language it is testing instead of inheriting whatever the last file left in the settings.
+        function initTestCase() {
+            Tr.language = "en"
+            Tr.hijri = true
+        }
+
         when: windowShown
 
         // The island can be see-through, so the tab must not paint a background of its own.

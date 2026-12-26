@@ -7,6 +7,13 @@ TestCase {
     id: tc
     name: "Weather"
 
+    // The interface is Arabic by default and these assertions are English, so the file says which
+    // language it is testing instead of inheriting whatever the last file left in the settings.
+    function initTestCase() {
+        Tr.language = "en"
+        Tr.hijri = true
+    }
+
     property var geo: ({ city: "Bandung", latitude: "-6.9", longitude: "107.6" })
     property var place: ({ city: "Chhindwara", locality: "Chhindwara", principalSubdivision: "Madhya Pradesh", countryName: "India" })
     readonly property var forecast: ({

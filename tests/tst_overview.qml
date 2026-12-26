@@ -8,6 +8,13 @@ import "../qml" as Island
 // does not need the C++ side and can run anywhere.
 TestCase {
     name: "overview"
+
+    // This file asserts the Arabic interface, so it pins Arabic rather than inheriting it.
+    function initTestCase() {
+        Tr.language = "ar"
+        Tr.hijri = true
+    }
+
     when: windowShown
 
     readonly property var stubStats: ({

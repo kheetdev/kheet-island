@@ -7,6 +7,14 @@ import "../qml/logic.js" as L
 TestCase {
     id: tc
     name: "Settings"
+
+    // The interface is Arabic by default and these assertions are English, so the file says which
+    // language it is testing instead of inheriting whatever the last file left in the settings.
+    function initTestCase() {
+        Tr.language = "en"
+        Tr.hijri = true
+    }
+
     when: windowShown
 
     property string file: StandardPaths.writableLocation(StandardPaths.TempLocation) + "/island-settings-test-" + Date.now() + ".conf"

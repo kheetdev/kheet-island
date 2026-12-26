@@ -14,6 +14,14 @@ Item {
 
     TestCase {
         name: "PixelCat"
+
+        // The interface is Arabic by default and these assertions are English, so the file says which
+        // language it is testing instead of inheriting whatever the last file left in the settings.
+        function initTestCase() {
+            Tr.language = "en"
+            Tr.hijri = true
+        }
+
         when: windowShown
 
         function test_frames_are_rectangular() {

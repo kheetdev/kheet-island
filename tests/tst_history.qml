@@ -6,6 +6,13 @@ TestCase {
     id: tc
     name: "History"
 
+    // The interface is Arabic by default and these assertions are English, so the file says which
+    // language it is testing instead of inheriting whatever the last file left in the settings.
+    function initTestCase() {
+        Tr.language = "en"
+        Tr.hijri = true
+    }
+
     property real t: 0
     readonly property var telegram: ({ app: "Telegram", desktopEntry: "org.telegram.desktop", icon: "telegram", title: "Rina", body: "hi", replaces: 0 })
 

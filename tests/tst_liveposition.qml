@@ -7,6 +7,13 @@ TestCase {
     id: tc
     name: "LivePosition"
 
+    // The interface is Arabic by default and these assertions are English, so the file says which
+    // language it is testing instead of inheriting whatever the last file left in the settings.
+    function initTestCase() {
+        Tr.language = "en"
+        Tr.hijri = true
+    }
+
     // A player like Spotifry: Plasma's copy of its position only changes on a seek.
     Component {
         id: playerComp
