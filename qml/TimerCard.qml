@@ -45,7 +45,7 @@ Column {
 
     Text {
         visible: card.active
-        text: card.timer.paused ? "Paused" : "Ends at " + L.clockTime(new Date(card.timer.endMs), card.hour12)
+        text: card.timer.paused ? Tr.t("Paused") : Tr.t("Ends at ") + L.clockTime(new Date(card.timer.endMs), card.hour12, Tr.effectiveLanguage)
         color: palette.placeholderText
         font.pixelSize: 12
     }

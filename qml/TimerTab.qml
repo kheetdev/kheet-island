@@ -42,7 +42,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: !tab.active ? "Drag the tape or scroll to set"
                 : tab.timer.paused ? "Paused"
-                : "Ends at " + L.clockTime(new Date(tab.timer.endMs), tab.hour12)
+                : Tr.t("Ends at ") + L.clockTime(new Date(tab.timer.endMs), tab.hour12, Tr.effectiveLanguage)
             color: palette.placeholderText
             font.pixelSize: 12
         }

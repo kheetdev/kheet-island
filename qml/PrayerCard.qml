@@ -27,7 +27,7 @@ Column {
         const list = next && today.length && next.ms > today[today.length - 1].ms ? prayers.day(1) : today
         return list.map(p => {
             const d = new Date(p.ms)
-            return { key: p.key, name: p.name, time: L.clockTime(d, card.hour12) }
+            return { key: p.key, name: p.name, time: L.clockTime(d, card.hour12, Tr.effectiveLanguage) }
         })
     }
 

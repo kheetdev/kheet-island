@@ -162,6 +162,7 @@ Item {
         const next = calendar && calendar.upNext ? calendar.upNext(1) : []
         return L.idleGlance({
             now: now(), hour12: hour12, show: glances, event: next.length ? next[0] : null,
+            language: Tr.effectiveLanguage,
             battery: battery, charging: charging,
             temperature: weather ? weather.temperature : NaN, updates: updates, devices: btDevices,
             todo: todos && todos.nextOpen && todos.nextOpen.id ? todos.nextOpen : null
@@ -765,7 +766,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 14
                 height: 14
-                name: W.describe(island.weather ? island.weather.code : -1).icon
+                name: W.describe(island.weather ? island.weather.code : -1, Tr.effectiveLanguage).icon
                 color: palette.windowText
             }
             Text {
@@ -834,7 +835,7 @@ Item {
             width: 14
             height: 14
             preferredRendererType: Shape.CurveRenderer
-            readonly property string tip: L.batteryTooltip(island.battery, island.batteryState, island.batteryMinutes)
+            readonly property string tip: L.batteryTooltip(island.battery, island.batteryState, island.batteryMinutes, Tr.effectiveLanguage)
                 + (island.micInRing ? "\n" + L.privacyText(island.micApps, []) : "")
             // Point at the ring for the battery's details.
             HoverHandler {

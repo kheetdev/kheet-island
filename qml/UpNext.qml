@@ -51,7 +51,7 @@ Column {
         Text {
             id: heading
             objectName: "upNextHeading"
-            text: up.day ? L.dayName(up.day, up.now()).toUpperCase() : "UP NEXT"
+            text: up.day ? L.dayName(up.day, up.now(), Tr.effectiveLanguage) : Tr.t("UP NEXT")
             color: palette.placeholderText
             font.pixelSize: 12
             font.weight: Font.DemiBold
@@ -83,7 +83,8 @@ Column {
             spacing: 10
             Text {
                 width: up.hour12 ? 58 : 48
-                text: modelData.holiday ? (modelData.publicHoliday ? "Holiday" : "Festival") : L.eventWhen(modelData, up.hour12)
+                text: modelData.holiday ? (modelData.publicHoliday ? Tr.t("Holiday") : Tr.t("Festival"))
+                      : L.eventWhen(modelData, up.hour12, Tr.effectiveLanguage)
                 color: modelData.holiday ? "#ff9f0a" : palette.placeholderText
                 font.pixelSize: 12
                 font.features: { "tnum": 1 }
@@ -101,7 +102,7 @@ Column {
                     elide: Text.ElideRight
                 }
                 Text {
-                    text: L.eventDetail(modelData, new Date(), up.day !== null)
+                    text: L.eventDetail(modelData, new Date(), up.day !== null, Tr.effectiveLanguage)
                     color: palette.placeholderText
                     font.pixelSize: 12
                 }
@@ -132,10 +133,10 @@ Column {
         wrapMode: Text.WordWrap
         color: palette.placeholderText
         font.pixelSize: 12
-        text: !up.calendar || !up.calendar.configured ? "Add your Google Calendar link to see events here"
+        text: !up.calendar || !up.calendar.configured ? Tr.t("Add your Google Calendar link to see events here")
             : !up.calendar.loaded ? "Loading events…"
             : !up.calendar.ok && up.calendar.lastSuccess.getTime() > 0
-              ? "Couldn't reach Google Calendar · last updated " + L.clockTime(up.calendar.lastSuccess, up.hour12)
+              ? Tr.t("Couldn't reach Google Calendar · last updated ") + L.clockTime(up.calendar.lastSuccess, up.hour12, Tr.effectiveLanguage)
             : !up.calendar.ok ? "Couldn't reach Google Calendar"
             : up.day ? "Nothing on this day"
             : "Nothing else today or tomorrow"

@@ -29,7 +29,11 @@ Column {
 
     // The month's name in the interface's language, and the Hijri months it covers. A Gregorian
     // month usually spans two Hijri months, so both are named: "رجب – شعبان ١٤٤٨".
-    readonly property string monthTitle: new Date(year, month0, 1).toLocaleDateString(Tr.qtLocale, "MMMM yyyy")
+    readonly property string monthTitle: rtlRun(L.months(Tr.effectiveLanguage)[month0] + " " + year)
+    // The base direction of a mixed string is otherwise left to right, which put the two Hijri
+    // months in the wrong order on screen. U+202B ... U+202C says "this run reads right to left".
+    function rtlRun(text) { return Tr.rtl ? "\u202B" + text + "\u202C" : text }
+
     readonly property string hijriTitle: {
         if (!Tr.hijri)
             return ""
@@ -40,11 +44,11 @@ Column {
             return ""
         const digits = d => Hijri.digits(d, Tr.arabicDigits)
         if (first.year !== last.year)
-            return Hijri.monthName(first.month) + " " + digits(first.year) + " – "
-                 + Hijri.monthName(last.month) + " " + digits(last.year)
+            return rtlRun(Hijri.monthName(first.month) + " " + digits(first.year) + " – "
+                 + Hijri.monthName(last.month) + " " + digits(last.year))
         if (first.month !== last.month)
-            return Hijri.monthName(first.month) + " – " + Hijri.monthName(last.month) + " " + digits(first.year)
-        return Hijri.monthName(first.month) + " " + digits(first.year)
+            return rtlRun(Hijri.monthName(first.month) + " – " + Hijri.monthName(last.month) + " " + digits(first.year))
+        return rtlRun(Hijri.monthName(first.month) + " " + digits(first.year))
     }
     // The letters above the day numbers. Arabic has its own, in the same Sunday-first order.
     readonly property var weekdayLetters: Tr.rtl
@@ -110,6 +114,7 @@ Column {
                 color: palette.windowText
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
+                horizontalAlignment: Tr.rtl ? Text.AlignRight : Text.AlignLeft
             }
             Text {
                 objectName: "hijriMonth"
@@ -117,6 +122,7 @@ Column {
                 text: cal.hijriTitle
                 color: palette.mid
                 font.pixelSize: 11
+                horizontalAlignment: Tr.rtl ? Text.AlignRight : Text.AlignLeft
             }
         }
         Row {

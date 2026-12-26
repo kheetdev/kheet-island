@@ -1,16 +1,17 @@
 .pragma library
+.import "i18n.js" as I18n
 
 // WMO weather interpretation codes, as returned by Open-Meteo.
-function describe(code) {
-    if (code === 0) return { text: "Clear", icon: "weather-clear" }
-    if (code === 1 || code === 2) return { text: "Partly cloudy", icon: "weather-few-clouds" }
-    if (code === 3) return { text: "Cloudy", icon: "weather-overcast" }
-    if (code === 45 || code === 48) return { text: "Fog", icon: "weather-fog" }
-    if (code >= 51 && code <= 57) return { text: "Drizzle", icon: "weather-showers-scattered" }
-    if (code >= 61 && code <= 67) return { text: "Rain", icon: "weather-showers" }
-    if (code >= 71 && code <= 77) return { text: "Snow", icon: "weather-snow" }
-    if (code >= 80 && code <= 82) return { text: "Showers", icon: "weather-showers" }
-    if (code >= 95 && code <= 99) return { text: "Thunderstorm", icon: "weather-storm" }
+function describe(code, language) {
+    if (code === 0) return { text: I18n.t("Clear", language), icon: "weather-clear" }
+    if (code === 1 || code === 2) return { text: I18n.t("Partly cloudy", language), icon: "weather-few-clouds" }
+    if (code === 3) return { text: I18n.t("Cloudy", language), icon: "weather-overcast" }
+    if (code === 45 || code === 48) return { text: I18n.t("Fog", language), icon: "weather-fog" }
+    if (code >= 51 && code <= 57) return { text: I18n.t("Drizzle", language), icon: "weather-showers-scattered" }
+    if (code >= 61 && code <= 67) return { text: I18n.t("Rain", language), icon: "weather-showers" }
+    if (code >= 71 && code <= 77) return { text: I18n.t("Snow", language), icon: "weather-snow" }
+    if (code >= 80 && code <= 82) return { text: I18n.t("Showers", language), icon: "weather-showers" }
+    if (code >= 95 && code <= 99) return { text: I18n.t("Thunderstorm", language), icon: "weather-storm" }
     return { text: "", icon: "weather-none-available" }
 }
 

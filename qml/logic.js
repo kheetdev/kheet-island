@@ -1,4 +1,5 @@
 .pragma library
+.import "i18n.js" as I18n
 
 // Same values as PlaybackStatus.Status in org.kde.plasma.private.mpris.
 var Status = { Unknown: 0, Stopped: 1, Playing: 2, Paused: 3 }
@@ -199,33 +200,34 @@ function monthGrid(year, month0) {
 }
 
 // A time of day: "15:45", or "3:45 PM" on the 12-hour clock.
-function clockTime(date, hour12) {
+function clockTime(date, hour12, language) {
     const h = date.getHours()
     const m = String(date.getMinutes()).padStart(2, "0")
-    return hour12 ? (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM") : String(h).padStart(2, "0") + ":" + m
+    return hour12 ? (h % 12 || 12) + ":" + m + " " + I18n.t(h < 12 ? "AM" : "PM", language)
+                  : String(h).padStart(2, "0") + ":" + m
 }
 
 // The left column of Up next: start time, or "All day".
-function eventWhen(ev, hour12) {
+function eventWhen(ev, hour12, language) {
     if (ev.allDay)
-        return "All day"
+        return I18n.t("All day", language)
     const start = new Date(ev.start)
-    return clockTime(start, hour12)
+    return clockTime(start, hour12, language)
 }
 
 // The battery ring's tooltip: "82% · Charging · 1 h 20 min until full", "45% · 2 h 5 min left",
 // "100% · Fully charged". state is the battery's sysfs status; minutes -1 when unknown.
-function batteryTooltip(percent, state, minutes) {
-    const time = minutes >= 0 ? (minutes >= 60 ? Math.floor(minutes / 60) + " h" + (minutes % 60 ? " " + (minutes % 60) + " min" : "") : minutes + " min") : ""
+function batteryTooltip(percent, state, minutes, language) {
+    const time = minutes >= 0 ? lengthText(minutes, language) : ""
     const parts = [percent + "%"]
     if (state === "Full" || (state !== "Discharging" && percent >= 100))
-        parts.push("Fully charged")
+        parts.push(I18n.t("Fully charged", language))
     else if (state === "Charging")
-        parts.push(time ? "Charging · " + time + " until full" : "Charging")
+        parts.push(time ? I18n.fill("Charging · %1 until full", time, language) : I18n.t("Charging", language))
     else if (state === "Not charging")
-        parts.push("Plugged in, not charging")
+        parts.push(I18n.t("Plugged in, not charging", language))
     else if (state === "Discharging")
-        parts.push(time ? time + " left" : "On battery")
+        parts.push(time ? I18n.fill("%1 left", time, language) : I18n.t("On battery", language))
     return parts.join(" · ")
 }
 
@@ -287,31 +289,47 @@ function mergeEvents(a, b) {
 }
 
 var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+var WEEKDAYS_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
+
+// "Thu 12 Nov" in the interface's language, whatever the day is. Used for the panel's date, where
+// "Today" would be no help, and by dayName below.
+function dateText(date, language) {
+    const d = new Date(date)
+    return weekdays(language)[d.getDay()] + " " + d.getDate() + " " + months(language)[d.getMonth()]
+}
 
 // "Today", "Tomorrow", "Yesterday", or "Thu 12 Nov" for any other day.
-function dayName(date, now) {
+function dayName(date, now, language) {
     const d = new Date(date)
     const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000)
     if (days === 0)
-        return "Today"
+        return I18n.t("Today", language)
     if (days === 1)
-        return "Tomorrow"
+        return I18n.t("Tomorrow", language)
     if (days === -1)
-        return "Yesterday"
-    return WEEKDAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]
+        return I18n.t("Yesterday", language)
+    return dateText(d, language)
 }
 
 // "Today · 45 min"; without the day (a picked day's list has it in its heading) just "45 min".
-function eventDetail(ev, now, withoutDay) {
+function eventDetail(ev, now, withoutDay, language) {
     const start = new Date(ev.start)
-    const day = dayName(start, now)
+    const day = dayName(start, now, language)
     if (ev.allDay)
-        return withoutDay ? "All day" : day
+        return withoutDay ? I18n.t("All day", language) : day
     const mins = Math.round((new Date(ev.end) - start) / 60000)
+    const length = lengthText(mins, language)
+    return withoutDay ? length : day + " · " + length
+}
+
+// "1 h 20 min", "45 min", in the interface's language.
+function lengthText(mins, language) {
     const h = Math.floor(mins / 60)
     const m = mins % 60
-    const length = h > 0 ? h + " h" + (m > 0 ? " " + m + " min" : "") : m + " min"
-    return withoutDay ? length : day + " · " + length
+    if (h <= 0)
+        return I18n.fill("%1 min", m, language)
+    const hours = I18n.fill("%1 h", h, language)
+    return m > 0 ? hours + " " + I18n.fill("%1 min", m, language) : hours
 }
 
 // Countdowns round up, so 4:59.9 still reads 5:00 and 0:00 only shows at the end.
@@ -391,10 +409,11 @@ function idleGlance(o) {
         const start = new Date(ev.start)
         const mins = Math.ceil((start - o.now) / 60000)
         if (new Date(ev.end) > o.now && mins <= 30)
-            return { kind: "event", title: ev.title, detail: mins <= 0 ? "now" : "in " + mins + " min", link: ev.link || "" }
+            return { kind: "event", title: ev.title, detail: mins <= 0 ? I18n.t("now", o.language)
+                                                                       : I18n.fill("in %1 min", mins, o.language), link: ev.link || "" }
     }
     if (o.show.battery && o.battery >= 0 && o.battery <= 15 && !o.charging)
-        return { kind: "batteryLow", title: o.battery + "%", detail: "plug in" }
+        return { kind: "batteryLow", title: o.battery + "%", detail: I18n.t("plug in", o.language) }
     const low = lowDevice(o.devices)
     if (o.show.battery && low)
         return { kind: "deviceLow", title: low.name, detail: low.battery + "%", icon: low.icon || "bluetooth" }
@@ -516,6 +535,12 @@ function deviceLabel(description, portDescription) {
 }
 
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+var MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+                 "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+
+// The names the interface prints, in its language.
+function weekdays(language) { return language === "ar" ? WEEKDAYS_AR : WEEKDAYS }
+function months(language) { return language === "ar" ? MONTHS_AR : MONTHS }
 
 function dayStart(ms) {
     const d = new Date(ms)
@@ -1376,6 +1401,7 @@ function rateText(bytesPerSecond) {
 }
 
 // "4 h 10" or "40 min": a minute count as a short duration, without the word after it.
+// A plain "45 min" / "1 h 20" for the system tab's own figures, which are numbers first.
 function durationText(minutes) {
     if (minutes < 60)
         return minutes + " min"

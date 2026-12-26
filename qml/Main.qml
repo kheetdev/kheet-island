@@ -464,7 +464,7 @@ Window {
             root.ownAdzanPlaying = prefs.prayer.adzan && !!own && SoundPlayer.play(own)
             const withSound = prefs.prayer.adzan && (root.ownAdzanPlaying || SoundPlayer.play("adzan.ogg"))
             const d = new Date(due.ms)
-            root.urgentAlert({ kind: "prayer", name: due.name, time: L.clockTime(d, prefs.panel.hour12) },
+            root.urgentAlert({ kind: "prayer", name: due.name, time: L.clockTime(d, prefs.panel.hour12, Tr.effectiveLanguage) },
                              withSound ? 600000 : 5000)
         }
     }

@@ -220,7 +220,7 @@ Item {
             // Never drawn over the tabs or the buttons: a wide open tab may leave no room for it.
             visible: panel.showTime && clockRow.gap >= implicitWidth + 12
             anchors.baseline: parent.children[1].baseline
-            text: L.clockTime(panel.clock, panel.hour12)
+            text: L.clockTime(panel.clock, panel.hour12, Tr.effectiveLanguage)
             color: palette.windowText
             font.pixelSize: 14
             font.weight: Font.DemiBold
@@ -231,7 +231,7 @@ Item {
             // Dropped when a wide open tab leaves no room beside the time.
             visible: panel.showDate && clockRow.gap >= (panel.showTime ? parent.children[0].implicitWidth + 8 : 0) + implicitWidth + 24
             // The Gregorian date, and the Hijri one from the Umm al-Qura table beside it.
-            text: panel.clock.toLocaleDateString(Tr.qtLocale, "ddd d MMM")
+            text: L.dateText(panel.clock, Tr.effectiveLanguage)
                   + (Tr.hijri ? " · " + Hijri.fromDate(panel.clock, Tr.arabicDigits) : "")
             color: palette.placeholderText
             font.pixelSize: 13

@@ -987,7 +987,7 @@ QQC.ApplicationWindow {
                         QQC.Label {
                             opacity: 0.7
                             text: !win.calendar || !win.calendar.loaded ? ""
-                                : win.calendar.ok ? "Updated " + L.clockTime(win.calendar.lastSuccess, win.prefs.panel.hour12)
+                                : win.calendar.ok ? Tr.t("Updated ") + L.clockTime(win.calendar.lastSuccess, win.prefs.panel.hour12, Tr.effectiveLanguage)
                                 : "Couldn't reach the calendar"
                         }
                     }
