@@ -4,6 +4,8 @@
 وتنبيهات Plasma، ويتحول إلى لوحة صغيرة فيها تقويم (ميلادي وهجري)، والطقس، ومؤقّت، وأدوات.
 تطبيق Qt 6 حقيقي: له نافذة إعدادات خاصة به، وملف `.desktop`، وزر يبدأه ويوقفه.
 
+**Read this in English: [README.en.md](README.en.md).**
+
 هذا مستودع مشتق من [Alnyz/dynamic-island](https://github.com/Alnyz/dynamic-island)، وهو عملهم
 الأصلي وله الفضل فيه. ما أضفناه هنا موصوف بالتفصيل في [docs/UPSTREAM.md](docs/UPSTREAM.md).
 الترخيص MIT كما هو، مع حفظ حقوقهم.
