@@ -52,10 +52,11 @@ Column {
             id: heading
             objectName: "upNextHeading"
             text: up.day ? L.dayName(up.day, up.now(), Tr.effectiveLanguage) : Tr.t("UP NEXT")
+            x: Tr.rtl ? parent.width - width : 0
             color: palette.placeholderText
             font.pixelSize: 12
             font.weight: Font.DemiBold
-            font.letterSpacing: 0.6
+            font.letterSpacing: Tr.rtl ? 0 : 0.6
         }
         Text {
             objectName: "upNextBack"

@@ -87,7 +87,7 @@ Item {
         objectName: "lyricsStatus"
         visible: !view.synced && view.state !== "plain"
         anchors.verticalCenter: parent.verticalCenter
-        text: view.state === "loading" ? "Looking for lyrics…"
+        text: view.state === "loading" ? Tr.t("Looking for lyrics…")
             : view.state === "instrumental" ? "Instrumental"
             : view.state === "off" ? "Lyrics are off in Settings"
             : "No lyrics found for this song"

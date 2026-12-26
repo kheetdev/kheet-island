@@ -58,6 +58,8 @@ Item {
     Column {
         id: left
         width: 240
+        // The note list is the first column, so it takes the reading edge: the right in Arabic.
+        x: Tr.rtl ? parent.width - width : 0
         height: parent.height
         spacing: 10
 
@@ -66,10 +68,11 @@ Item {
             height: 16
             Text {
                 text: Tr.t("NOTES")
+                x: Tr.rtl ? parent.width - width : 0
                 color: palette.placeholderText
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
-                font.letterSpacing: 0.6
+                font.letterSpacing: Tr.rtl ? 0 : 0.6
             }
             Text {
                 objectName: "noteNew"
@@ -138,8 +141,8 @@ Item {
     }
 
     Column {
-        x: left.width + 24
-        width: parent.width - x
+        x: Tr.rtl ? 24 : left.width + 24
+        width: parent.width - left.width - 48
         height: parent.height
         spacing: 10
 
@@ -172,6 +175,7 @@ Item {
             height: 16
             Text {
                 text: Tr.t("First line is the title")
+                x: Tr.rtl ? parent.width - width : 0
                 color: palette.placeholderText
                 font.pixelSize: 12
             }
@@ -196,7 +200,7 @@ Item {
                 id: noteStatusText
                 objectName: "noteStatus"
                 anchors.right: parent.right
-                text: saveTimer.running ? "Saving…" : "Saved"
+                text: saveTimer.running ? Tr.t("Saving…") : Tr.t("Saved")
                 color: palette.placeholderText
                 font.pixelSize: 12
             }

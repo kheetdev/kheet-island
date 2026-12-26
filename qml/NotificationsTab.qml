@@ -34,7 +34,7 @@ Item {
             }
             Text {
                 objectName: "notifHeader"
-                text: tab.newCount ? tab.newCount + " new" : "all seen"
+                text: tab.newCount ? Tr.fill("%1 new", tab.newCount) : Tr.t("all seen")
                 color: palette.placeholderText
                 font.pixelSize: 12
             }

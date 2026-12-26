@@ -47,7 +47,8 @@ Column {
             Text {
                 width: parent.width
                 elide: Text.ElideRight
-                text: card.hasData ? (card.weather.city ? card.weather.city + " · " : "") + "H " + card.weather.high + "° L " + card.weather.low + "°" : ""
+                text: card.hasData ? (card.weather.city ? card.weather.city + " · " : "")
+                    + Tr.t("High") + " " + card.weather.high + "° " + Tr.t("Low") + " " + card.weather.low + "°" : ""
                 color: palette.placeholderText
                 font.pixelSize: 12
             }

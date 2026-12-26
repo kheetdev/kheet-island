@@ -206,7 +206,7 @@ Item {
         visible: tab.rows.length === 0
         anchors.horizontalCenter: left.horizontalCenter
         y: 130
-        text: tab.items.length ? "Nothing matches" : "Nothing copied yet"
+        text: tab.items.length ? Tr.t("Nothing matches") : Tr.t("Nothing copied yet")
         color: palette.placeholderText
         font.pixelSize: 13
     }
@@ -224,7 +224,7 @@ Item {
             color: palette.placeholderText
             font.pixelSize: 12
             font.weight: Font.DemiBold
-            font.letterSpacing: 0.6
+            font.letterSpacing: Tr.rtl ? 0 : 0.6
         }
 
         Rectangle {
@@ -291,7 +291,7 @@ Item {
                     enabled: tab.selected !== null
                     opacity: enabled ? 1 : 0.4
                     iconName: "pin-symbolic"
-                    text: tab.selected && tab.selected.pinned ? "Unpin" : "Pin"
+                    text: tab.selected && tab.selected.pinned ? Tr.t("Unpin") : Tr.t("Pin")
                     onClicked: tab.pinRequested(tab.selectedId, !tab.selected.pinned)
                 }
                 Pill {

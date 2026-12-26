@@ -29,10 +29,11 @@ Item {
         height: 16
         Text {
             text: Tr.t("SHELF")
+            x: Tr.rtl ? parent.width - width : 0
             color: palette.placeholderText
             font.pixelSize: 12
             font.weight: Font.DemiBold
-            font.letterSpacing: 0.6
+            font.letterSpacing: Tr.rtl ? 0 : 0.6
         }
         Text {
             objectName: "shelfClear"

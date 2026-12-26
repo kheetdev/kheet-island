@@ -85,7 +85,7 @@ Slide {
             Text {
                 id: nextText
                 anchors.centerIn: parent
-                text: island.tourStep + 1 < L.TOUR.length ? "Next" : "Got it"
+                text: island.tourStep + 1 < L.TOUR.length ? Tr.t("Next") : Tr.t("Got it")
                 color: "#ffffff"
                 font.pixelSize: 12
                 font.weight: Font.DemiBold

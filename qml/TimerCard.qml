@@ -17,7 +17,7 @@ Column {
         color: palette.placeholderText
         font.pixelSize: 12
         font.weight: Font.DemiBold
-        font.letterSpacing: 0.6
+        font.letterSpacing: Tr.rtl ? 0 : 0.6
     }
 
     Text {

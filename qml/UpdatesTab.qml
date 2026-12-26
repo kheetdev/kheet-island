@@ -16,8 +16,9 @@ Item {
         Text {
             objectName: "updatesTitle"
             anchors.verticalCenter: parent.verticalCenter
-            text: tab.packages.length === 0 ? "Everything is up to date"
+            text: tab.packages.length === 0 ? Tr.t("Everything is up to date")
                 : tab.packages.length === 1 ? "1 update waiting" : tab.packages.length + " updates waiting"
+            x: Tr.rtl ? parent.width - width : 0
             color: palette.windowText
             font.pixelSize: 15
             font.weight: Font.DemiBold

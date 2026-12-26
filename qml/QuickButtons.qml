@@ -96,7 +96,7 @@ Row {
                 Text {
                     objectName: "volumeBubbleText"
                     anchors.verticalCenter: parent.verticalCenter
-                    text: SystemStatus.muted ? "Muted" : SystemStatus.volume + "%"
+                    text: SystemStatus.muted ? Tr.t("Muted") : SystemStatus.volume + "%"
                     color: palette.windowText
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
@@ -114,7 +114,7 @@ Row {
     }
     QuickButton {
         objectName: "qb-bluetooth"
-        label: quick.btSummary.label + " (right-click for connected devices)"
+        label: quick.btSummary.label + " " + Tr.t("(right-click for connected devices)")
         badge: quick.btSummary.badge
         onRightClicked: btPopup.open()
         BluetoothDevices {

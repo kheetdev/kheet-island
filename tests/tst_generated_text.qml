@@ -27,8 +27,10 @@ TestCase {
     function test_clock_and_lengths() {
         const afternoon = new Date(2026, 9, 23, 15, 45)
         compare(L.clockTime(afternoon, true, "en"), "3:45 PM")
-        compare(L.clockTime(afternoon, true, "ar"), "3:45 م")
-        compare(L.clockTime(afternoon, false, "ar"), "15:45")
+        // An Arabic time carries a leading RLM: a string that starts with a digit is laid out left
+        // to right by Qt, which puts "م" on the wrong side of the number without the marker.
+        compare(L.clockTime(afternoon, true, "ar"), "\u200F3:45 م")
+        compare(L.clockTime(afternoon, false, "ar"), "\u200F15:45")
         compare(L.lengthText(45, "en"), "45 min")
         compare(L.lengthText(45, "ar"), "45 دقيقة")
         compare(L.lengthText(80, "en"), "1 h 20 min")

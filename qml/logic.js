@@ -203,8 +203,8 @@ function monthGrid(year, month0) {
 function clockTime(date, hour12, language) {
     const h = date.getHours()
     const m = String(date.getMinutes()).padStart(2, "0")
-    return hour12 ? (h % 12 || 12) + ":" + m + " " + I18n.t(h < 12 ? "AM" : "PM", language)
-                  : String(h).padStart(2, "0") + ":" + m
+    return I18n.bidi(hour12 ? (h % 12 || 12) + ":" + m + " " + I18n.t(h < 12 ? "AM" : "PM", language)
+                             : String(h).padStart(2, "0") + ":" + m, language)
 }
 
 // The left column of Up next: start time, or "All day".

@@ -40,11 +40,12 @@ Column {
 
     Text {
         text: Tr.t("PRAYER TIMES")
+        x: Tr.rtl ? parent.width - width : 0
         bottomPadding: 4
         color: palette.placeholderText
         font.pixelSize: 12
         font.weight: Font.DemiBold
-        font.letterSpacing: 0.6
+        font.letterSpacing: Tr.rtl ? 0 : 0.6
     }
 
     Text {
@@ -64,15 +65,19 @@ Column {
             readonly property bool isNext: modelData.key === card.nextKey
             width: card.width
             height: 18
+            // The two ends of the row, placed with x rather than with anchors: in a mirrored layout
+            // an unanchored Text sits at x=0 and so does anchors.right, which drew the name and the
+            // time on top of each other in Arabic.
             Text {
+                x: Tr.rtl ? parent.width - width : 0
                 anchors.verticalCenter: parent.verticalCenter
-                text: modelData.name
+                text: Tr.t(modelData.name)
                 color: isNext ? palette.accent : palette.placeholderText
                 font.pixelSize: 13
                 font.weight: isNext ? Font.DemiBold : Font.Normal
             }
             Text {
-                anchors.right: parent.right
+                x: Tr.rtl ? 0 : parent.width - width
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.time
                 color: isNext ? palette.accent : palette.windowText

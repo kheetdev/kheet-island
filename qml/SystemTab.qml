@@ -328,6 +328,7 @@ Item {
             height: 16
             Text {
                 text: Tr.t("Using the most right now")
+                x: Tr.rtl ? parent.width - width : 0
                 color: palette.placeholderText
                 font.pixelSize: 12
             }

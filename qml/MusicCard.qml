@@ -35,7 +35,7 @@ Column {
             spacing: 2
             Text {
                 width: parent.width
-                text: card.player ? card.player.track : "Nothing playing"
+                text: card.player ? card.player.track : Tr.t("Nothing playing")
                 color: card.player ? palette.windowText : palette.placeholderText
                 font.pixelSize: 14
                 font.weight: card.player ? Font.DemiBold : Font.Normal
@@ -75,6 +75,7 @@ Column {
             Text {
                 id: elapsed
                 text: card.hasLength ? L.formatTime(card.position) : ""
+                x: Tr.rtl ? parent.width - width : 0
                 color: palette.placeholderText
                 font.pixelSize: 11
                 font.features: { "tnum": 1 }
