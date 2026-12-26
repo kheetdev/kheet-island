@@ -231,7 +231,7 @@ Item {
             anchors.bottomMargin: 10
             text: Tr.t("1 min ago")
             color: palette.mid
-            font.pixelSize: 10
+            font.pixelSize: 11
         }
         Text {
             anchors.right: parent.right
@@ -240,7 +240,7 @@ Item {
             anchors.bottomMargin: 10
             text: Tr.t("now")
             color: palette.mid
-            font.pixelSize: 10
+            font.pixelSize: 11
         }
     }
     Item {

@@ -193,7 +193,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: Tr.t("CPU")
                             color: palette.mid
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                         }
                     }
                 }
@@ -218,7 +218,7 @@ Item {
                             Text {
                                 text: barRow.modelData.label
                                 color: palette.mid
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 x: Tr.rtl ? parent.width - width : 0
                                 anchors.top: parent.top
                             }
@@ -236,7 +236,7 @@ Item {
                                         required property var modelData
                                         text: modelData.t
                                         color: modelData.dim ? palette.mid : palette.windowText
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                         font.weight: modelData.dim ? Font.Normal : Font.DemiBold
                                     }
                                 }
@@ -343,7 +343,7 @@ Item {
                                 required property var modelData
                                 text: modelData
                                 color: palette.mid
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                             }
                         }
                     }

@@ -16,13 +16,18 @@ QtObject {
     id: tr
 
     // The island's own settings file, so the language is one setting with everything else.
+    //
+    // No category: the keys live at the top of the file, under the [General] section that
+    // QSettings writes for root-level keys, and src/main.cpp reads them there. With a category,
+    // QSettings stores the group as [%General] and writes it back as a group named "General",
+    // which neither side could read: the app started on its compiled-in defaults every time and
+    // the language picked in Settings never survived a restart.
     property Settings settings: Settings {
         id: general
         // Set by main.cpp. Empty when the QML runs on its own (the tests), where Settings then uses
         // its usual place.
         location: (typeof islandConfigPath === "string" && islandConfigPath !== "")
                   ? "file://" + islandConfigPath : ""
-        category: "general"
         property string language: "ar"
         property bool hijri: true
         property bool arabicDigits: false

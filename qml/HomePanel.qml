@@ -314,7 +314,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: panel.newNotifications
                                 color: "#1a1205"
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.weight: Font.DemiBold
                                 font.features: { "tnum": 1 }
                             }

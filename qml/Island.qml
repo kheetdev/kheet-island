@@ -677,7 +677,7 @@ Item {
                     visible: todoCheckArea.containsMouse
                     text: "✓"
                     color: "#ffffff"
-                    font.pixelSize: 9
+                    font.pixelSize: 11
                 }
                 MouseArea {
                     id: todoCheckArea

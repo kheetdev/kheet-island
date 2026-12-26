@@ -781,15 +781,23 @@ Item {
             const panel = findChild(island, "homePanel")
             panel.forceActiveFocus()
             compare(panel.tab, "home")
+            // The number keys follow the tab list, so this checks the list's own order: the overview
+            // sits after home, and music after it.
             keyClick(Qt.Key_2)
+            compare(panel.tab, "overview")
+            keyClick(Qt.Key_3)
             compare(panel.tab, "music")
             keyClick(Qt.Key_Tab)
             compare(panel.tab, "timer")
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
             compare(panel.tab, "music")
-            // Past the last tab number nothing happens.
-            keyClick(Qt.Key_9)
-            compare(panel.tab, "music")
+            // Past the last tab number nothing happens. Worked out from the list, so adding a tab
+            // does not quietly turn this into a different assertion.
+            const beyond = Qt.Key_1 + panel.tabKeys.length
+            if (beyond <= Qt.Key_9) {
+                keyClick(beyond)
+                compare(panel.tab, "music")
+            }
             keyClick(Qt.Key_1)
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
             compare(panel.tab, panel.tabKeys[panel.tabKeys.length - 1])

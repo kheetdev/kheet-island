@@ -120,7 +120,7 @@ Item {
                         text: card.subtitle
                         visible: text !== ""
                         color: palette.mid
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         elide: Text.ElideRight
                         horizontalAlignment: Tr.rtl ? Text.AlignRight : Text.AlignLeft
                     }
@@ -158,7 +158,7 @@ Item {
         text: card.note
         visible: text !== ""
         color: palette.mid
-        font.pixelSize: 10
+        font.pixelSize: 11
         elide: Text.ElideRight
         horizontalAlignment: Tr.rtl ? Text.AlignRight : Text.AlignLeft
     }

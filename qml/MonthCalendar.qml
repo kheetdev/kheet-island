@@ -185,7 +185,7 @@ Column {
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData
                 color: palette.mid
-                font.pixelSize: 10
+                font.pixelSize: 11
             }
         }
 

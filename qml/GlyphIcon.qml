@@ -44,6 +44,7 @@ Kirigami.Icon {
         "system-lock-screen-symbolic",
         "system-suspend-inhibited",
         "utilities-system-monitor-symbolic",
+        "view-grid",
         "view-list-symbolic",
         "view-media-equalizer",
         "view-media-lyrics",

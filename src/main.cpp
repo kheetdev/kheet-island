@@ -42,7 +42,9 @@ int main(int argc, char *argv[])
     QString language = QStringLiteral("ar");
     {
         const QSettings saved(configPath, QSettings::IniFormat);
-        language = saved.value(QStringLiteral("general/language"), language).toString();
+        // Root-level, the way Tr's own Settings element writes it: an INI file has no group that
+        // "general/language" can reach, because QSettings treats [General] as the root section.
+        language = saved.value(QStringLiteral("language"), language).toString();
     }
     if (language == QLatin1String("system"))
         language = QLocale::system().name().startsWith(QLatin1String("ar"))

@@ -9,6 +9,13 @@
 namespace
 {
 const QString kInter = QStringLiteral("Inter");
+// The Arabic face that draws the interface when the machine has one. IBM Plex Sans Arabic is made
+// for interfaces and its x-height sits within 5% of Inter's, so Arabic and Latin lines look the
+// same size; Noto Sans Arabic, which we ship, has an x-height about a third smaller and a line box
+// about three quarters taller at the same pixel size, which is why the Arabic read small and
+// crowded in fixed-height rows. It stays in the chain, after Plex, so a machine with no Arabic
+// fonts at all still draws Arabic.
+const QString kArabicUi = QStringLiteral("IBM Plex Sans Arabic");
 // Inter has no Arabic glyphs at all. Without a family that has them in the chain, an Arabic run
 // comes out blank rather than as boxes, which is how the first release shipped. The face is built
 // in for the same reason Inter is: the app cannot assume the machine has an Arabic font.
@@ -70,9 +77,10 @@ void IslandFont::apply()
 {
     QFont font = m_theirs;
     if (!m_system) {
-        // Inter draws the Latin, Noto Sans Arabic the Arabic, and the system's font what neither
-        // has. Order matters: Qt takes the first family that has the character.
-        font.setFamilies({kInter, kArabic, m_theirs.family()});
+        // Inter draws the Latin, then an interface-grade Arabic face if the machine has one, then
+        // the Noto Sans Arabic we ship, then the system's font. Order matters: Qt takes the first
+        // family that has the character.
+        font.setFamilies({kInter, kArabicUi, kArabic, m_theirs.family()});
         font.setWeight(QFont::Normal);
         // A style name such as "Regular" would win over the weights the interface asks for.
         font.setStyleName(QString());
