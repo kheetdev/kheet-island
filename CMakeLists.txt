@@ -26,7 +26,7 @@ qt_add_qml_module(dynamic-island
 )
 target_include_directories(dynamic-island PRIVATE src)
 qt_add_resources(dynamic-island "kwin" PREFIX "/" FILES data/kwin/fullscreen.js data/prayer.svg)
-qt_add_resources(dynamic-island "fonts" PREFIX "/" FILES data/fonts/Inter-Light.ttf data/fonts/Inter-Regular.ttf data/fonts/Inter-Medium.ttf data/fonts/Inter-SemiBold.ttf data/fonts/Inter-Bold.ttf)
+qt_add_resources(dynamic-island "fonts" PREFIX "/" FILES data/fonts/Inter-Light.ttf data/fonts/Inter-Regular.ttf data/fonts/Inter-Medium.ttf data/fonts/Inter-SemiBold.ttf data/fonts/Inter-Bold.ttf data/fonts/NotoSansArabic-Regular.ttf)
 # Themes ship inside the app, so they can't mix with the user's own in a ~/.local install.
 file(GLOB_RECURSE THEMES RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS themes/*.json themes/*.png themes/*.jpg themes/*.jpeg themes/*.webp)
 qt_add_resources(dynamic-island "themes" PREFIX "/" FILES ${THEMES})
@@ -108,6 +108,9 @@ add_test(NAME cpp_covercolor COMMAND tst_covercolor)
 
 qt_add_executable(tst_islandfont tests/cpp/tst_islandfont.cpp src/islandfont.cpp src/islandfont.h)
 target_include_directories(tst_islandfont PRIVATE src)
+# The same resources the app carries, so the test loads the fonts the way the app does and a wrong
+# path in the qrc fails here rather than on someone's screen.
+qt_add_resources(tst_islandfont "fonts" PREFIX "/" FILES data/fonts/Inter-Light.ttf data/fonts/Inter-Regular.ttf data/fonts/Inter-Medium.ttf data/fonts/Inter-SemiBold.ttf data/fonts/Inter-Bold.ttf data/fonts/NotoSansArabic-Regular.ttf)
 target_link_libraries(tst_islandfont PRIVATE Qt6::Test Qt6::Widgets Qt6::Quick)
 add_test(NAME cpp_islandfont COMMAND tst_islandfont)
 set_tests_properties(cpp_islandfont PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

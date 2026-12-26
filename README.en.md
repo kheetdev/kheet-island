@@ -129,5 +129,8 @@ Copyright (c) 2026 Alnyz
 Copyright (c) 2026 Kheet (https://github.com/kheetdev)
 ```
 
+The fonts are Inter and Noto Sans Arabic, both under the SIL Open Font License 1.1; the licence
+files are in `data/fonts/`. The application code is MIT.
+
 This is a derivative work. Most of the code is Alnyz's; what we added is listed in
 [docs/UPSTREAM.md](docs/UPSTREAM.md). We did not write it from scratch.

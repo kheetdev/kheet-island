@@ -9,6 +9,10 @@
 namespace
 {
 const QString kInter = QStringLiteral("Inter");
+// Inter has no Arabic glyphs at all. Without a family that has them in the chain, an Arabic run
+// comes out blank rather than as boxes, which is how the first release shipped. The face is built
+// in for the same reason Inter is: the app cannot assume the machine has an Arabic font.
+const QString kArabic = QStringLiteral("Noto Sans Arabic");
 
 // Text takes the app's font when it is made and keeps it, so text on screen is told by hand. Text
 // with a family of its own choice is left alone.
@@ -35,6 +39,7 @@ IslandFont::IslandFont(QObject *parent)
 {
     for (const char *weight : {"Light", "Regular", "Medium", "SemiBold", "Bold"})
         QFontDatabase::addApplicationFont(QStringLiteral(":/data/fonts/Inter-%1.ttf").arg(QLatin1String(weight)));
+    QFontDatabase::addApplicationFont(QStringLiteral(":/data/fonts/NotoSansArabic-Regular.ttf"));
     qApp->installEventFilter(this);
     apply();
 }
@@ -65,7 +70,9 @@ void IslandFont::apply()
 {
     QFont font = m_theirs;
     if (!m_system) {
-        font.setFamilies({kInter, m_theirs.family()});
+        // Inter draws the Latin, Noto Sans Arabic the Arabic, and the system's font what neither
+        // has. Order matters: Qt takes the first family that has the character.
+        font.setFamilies({kInter, kArabic, m_theirs.family()});
         font.setWeight(QFont::Normal);
         // A style name such as "Regular" would win over the weights the interface asks for.
         font.setStyleName(QString());

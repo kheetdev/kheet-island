@@ -122,5 +122,8 @@ Copyright (c) 2026 Alnyz
 Copyright (c) 2026 Kheet (https://github.com/kheetdev)
 ```
 
+الخطوط: Inter وNoto Sans Arabic، كلاهما برخصة SIL Open Font License 1.1، وملفا الرخصة في
+`data/fonts/`. شيفرة التطبيق MIT.
+
 هذا العمل مشتق: الجزء الأكبر من الشيفرة من Alnyz/dynamic-island. أضفنا ما هو مذكور في
 [docs/UPSTREAM.md](docs/UPSTREAM.md) ولم نكتب التطبيق من الصفر.
