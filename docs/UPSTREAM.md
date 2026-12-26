@@ -80,6 +80,23 @@ Both are in the port on purpose, with the reason written next to the code:
   audio names to the symbolic variant when it falls back to the icon theme, because a theme draws
   the plain name as a solid disc. The island's own bundled icons were already outlines.
 
+- **Bidi is not the application's layout direction, and a Row is not a fix by itself.** Two
+  things measured on Qt 6.12 while a line in the Overview tab was reported as reading backwards,
+  and both are worth knowing before anyone "fixes" a line that is already right:
+  1. `QGuiApplication::setLayoutDirection(Qt::RightToLeft)`, which `src/main.cpp` sets for Arabic,
+     does not change the paragraph direction of a `Text` string like `17 رجب 1448` or
+     `1 ساعة 35 دقيقة`. The same page rendered with the application direction set to RTL and to LTR
+     came out byte-identical (same md5). What decides the order is the string's own first strong
+     character, so an Arabic-first string is laid out right to left either way.
+  2. A single `Text` and a `Row` of the same parts with `layoutDirection: Qt.RightToLeft` lay these
+     two lines out identically. Splitting a string into parts is still worth doing when a unit or a
+     number would otherwise be reordered inside one run (that is why the memory value in
+     `qml/OverviewTab.qml` is a row of its own texts), but it changes nothing for a date or a
+     duration that is already all-Arabic.
+  The way to settle a report like this is to measure: render at 3x, take the ink columns, and use
+  the width of a group to name the token (a four-digit year is about twice as wide as a two-digit
+  day). Reading a 400px thumbnail is how the line gets reported as backwards when it is not.
+
 ## What we did not touch
 
 The island's behaviour, its C++ backends, its themes, its shaders and its own test suite are
