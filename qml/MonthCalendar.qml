@@ -31,25 +31,33 @@ Column {
     // month usually spans two Hijri months, so both are named: "رجب – شعبان ١٤٤٨".
     readonly property string monthTitle: rtlRun(L.months(Tr.effectiveLanguage)[month0] + " " + year)
     // The base direction of a mixed string is otherwise left to right, which put the two Hijri
-    // months in the wrong order on screen. U+202B ... U+202C says "this run reads right to left".
+    // months in the wrong order on screen. The month and the year are laid out as separate items
+    // instead, in the order they should be read, so the order is the layout's and nothing can
+    // reorder it.
     function rtlRun(text) { return Tr.rtl ? "\u202B" + text + "\u202C" : text }
 
-    readonly property string hijriTitle: {
+    // The Hijri months the Gregorian month covers, one item per word, already in the order they
+    // appear on screen: left to right, which for Arabic means the last word first.
+    readonly property var hijriParts: {
         if (!Tr.hijri)
-            return ""
+            return []
         const first = Hijri.toHijri(year, month0 + 1, 1)
         const lastDay = new Date(year, month0 + 1, 0).getDate()
         const last = Hijri.toHijri(year, month0 + 1, lastDay)
         if (!first || !last)
-            return ""
+            return []
         const digits = d => Hijri.digits(d, Tr.arabicDigits)
+        let parts
         if (first.year !== last.year)
-            return rtlRun(Hijri.monthName(first.month) + " " + digits(first.year) + " – "
-                 + Hijri.monthName(last.month) + " " + digits(last.year))
-        if (first.month !== last.month)
-            return rtlRun(Hijri.monthName(first.month) + " – " + Hijri.monthName(last.month) + " " + digits(first.year))
-        return rtlRun(Hijri.monthName(first.month) + " " + digits(first.year))
+            parts = [Hijri.monthName(first.month), digits(first.year), "–",
+                     Hijri.monthName(last.month), digits(last.year)]
+        else if (first.month !== last.month)
+            parts = [Hijri.monthName(first.month), "–", Hijri.monthName(last.month), digits(first.year)]
+        else
+            parts = [Hijri.monthName(first.month), digits(first.year)]
+        return Tr.rtl ? parts.slice().reverse() : parts
     }
+
     // The letters above the day numbers. Arabic has its own, in the same Sunday-first order.
     readonly property var weekdayLetters: Tr.rtl
         ? ["ح", "ن", "ث", "ر", "خ", "ج", "س"]
@@ -105,24 +113,51 @@ Column {
 
     Item {
         width: parent.width
-        height: cal.hijriTitle !== "" ? 36 : 26
+        height: cal.hijriParts.length > 0 ? 36 : 26
         Column {
             anchors.verticalCenter: parent.verticalCenter
+            // The month and the Hijri months start at the edge the language starts from: on the
+            // right in Arabic, on the left in English.
+            anchors.left: Tr.rtl ? undefined : parent.left
+            anchors.right: Tr.rtl ? parent.right : undefined
+            // The month arrows sit at the trailing edge; keep the title and the Hijri months clear
+            // of them in either direction.
+            anchors.rightMargin: Tr.rtl ? 52 : 0
+            anchors.leftMargin: Tr.rtl ? 0 : 52
+            width: parent.width - 52
             spacing: 1
             Text {
                 text: cal.monthTitle
+                // As wide as the header, so the alignment actually has somewhere to align to.
+                width: parent.width
                 color: palette.windowText
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
                 horizontalAlignment: Tr.rtl ? Text.AlignRight : Text.AlignLeft
             }
-            Text {
-                objectName: "hijriMonth"
-                visible: cal.hijriTitle !== ""
-                text: cal.hijriTitle
-                color: palette.mid
-                font.pixelSize: 11
-                horizontalAlignment: Tr.rtl ? Text.AlignRight : Text.AlignLeft
+            // One item per word, in reading order, so nothing reorders it. A single line high,
+            // and it fits the card at its narrowest in every case: one month, two months, two years.
+            Item {
+                width: parent.width
+                height: cal.hijriParts.length > 0 ? hijriRow.height : 0
+                Row {
+                    id: hijriRow
+                    objectName: "hijriMonth"
+                    // The words are already in reading order; this only decides which edge the
+                    // line starts from, and in Arabic that is the right.
+                    anchors.right: Tr.rtl ? parent.right : undefined
+                    anchors.left: Tr.rtl ? undefined : parent.left
+                    spacing: 4
+                    Repeater {
+                        model: cal.hijriParts
+                        delegate: Text {
+                            required property string modelData
+                            text: modelData
+                            color: palette.mid
+                            font.pixelSize: 11
+                        }
+                    }
+                }
             }
         }
         Row {
