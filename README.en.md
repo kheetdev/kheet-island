@@ -84,6 +84,9 @@ In short, and in full in [docs/UPSTREAM.md](docs/UPSTREAM.md):
 - Arabic and a right-to-left layout, with the dictionary in `qml/i18n-ar.js`.
 - The Hijri date on the Umm al-Qura table (`qml/hijri.js`, generated from the table and checked
   against all 55,991 days it covers).
+- An **Overview** tab: three cards for this machine's own numbers (a ring for the CPU with its
+  history beside it, then memory, GPU and disk), the next prayer with the Hijri date, and the
+  weather or what is playing. Nothing in it runs while the tab is closed.
 - The card surface stays a dark base with the accent only as a tint (`cardSurface()` in
   `qml/logic.js`), so it cannot come out lighter than the island on a bright wallpaper and read as
   a wash.

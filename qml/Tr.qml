@@ -52,6 +52,11 @@ QtObject {
         return Ar.STRINGS[text] !== undefined ? Ar.STRINGS[text] : text
     }
 
+    // A dictionary pattern with its number filled in: "%1 min" and 5 give "5 دقيقة" in Arabic.
+    function fill(pattern, value) {
+        return t(pattern).replace("%1", value)
+    }
+
     // ٠١٢٣ when asked for, for numbers this file prints itself.
     function num(value) {
         const s = String(value)

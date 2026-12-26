@@ -26,7 +26,7 @@ The MIT licence text is unchanged and their copyright line is kept, first, in `L
 | File | What it does now |
 | --- | --- |
 | `qml/Tr.qml` | New singleton. Owns the language setting (`general/language` in the island's own config), the Hijri switch and the digits switch, and looks Arabic up for every label. Changing the language re-evaluates the labels at once. |
-| `qml/i18n-ar.js` | New. The Arabic dictionary: 259 strings, keyed by the English they replace. A missing key falls back to English. |
+| `qml/i18n-ar.js` | New. The Arabic dictionary: 306 strings, keyed by the English they replace. A missing key falls back to English. |
 | 24 QML files | 307 visible strings wrapped in `Tr.t("…")`. |
 | `qml/Main.qml`, `qml/SettingsWindow.qml` | `LayoutMirroring` follows the language, so the layout itself flips. |
 | `qml/HomePanel.qml`, `qml/ClipboardTab.qml` | The three places that placed things with plain `x` arithmetic, rewritten to measure both ends so they work either way: the clock between the tabs and the buttons, the `⋯` menu under the tabs, and the clipboard's list and preview columns. |
@@ -42,6 +42,24 @@ The MIT licence text is unchanged and their copyright line is kept, first, in `L
 | `tools/test-hijri.mjs`, `tools/dump-hijri-expected.py` | New. Compares the converter against the source table for all 55,991 days it covers, both directions, plus month lengths and the edges. |
 | `qml/MonthCalendar.qml` | Month name from the locale instead of a hardcoded English array; the Hijri month(s) the Gregorian month covers; Arabic weekday letters in a right-to-left layout. |
 | `qml/HomePanel.qml` | The Hijri date beside the Gregorian one on the panel's date line. |
+
+### The Overview tab
+
+A new tab, written here: three cards on this machine's own numbers, the next prayer with the Hijri
+date, and the weather or what is playing.
+
+| File | What it does |
+| --- | --- |
+| `qml/OverviewTab.qml` | New. The tab itself: one card across the top for the machine (a ring for the CPU, its history as a sparkline, and rows for memory, the GPU and the disk), then the prayer and the weather side by side under it. Loaded behind a `Loader` that is only active while the tab is open, so its timer and its reads of `/proc` stop with it. |
+| `qml/Card.qml` | New. The card the tab is built from: one radius scale, a two-layer shadow drawn as rounded rectangles rather than a shader (this APU has no room for a blur per card), the header row that mirrors with the language, and a `minHeight` so a card can be given a height and place its content inside it. |
+| `qml/Motion.qml` | New singleton. Four durations and four curves in one place, so the ring's sweep, the state layer and the panel all move at the same speed. |
+| `qml/HomePanel.qml` | A `نظرة` tab after `الرئيسية`, and the `Loader` that builds it. |
+| `qml/Tr.qml`, `qml/i18n-ar.js` | `Tr.fill(pattern, value)`, and the tab's 21 new strings. |
+| `tests/tst_overview.qml` | New. Seven checks: the three cards exist, the numbers format in both languages, the Hijri date and the countdown are right, the weather card shows the weather when nothing is playing, and the tab's timer is off while the tab is hidden. |
+
+The design was read from [caelestia](https://github.com/caelestia-kde/caelestia) (GPL-3.0-or-later)
+and written again here. No code was copied and no file was translated: [CAELESTIA.md](CAELESTIA.md)
+records which of their files were read, what was taken from the reading and what was not.
 
 ### Two things that cost us a night
 

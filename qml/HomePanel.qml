@@ -130,6 +130,7 @@ Item {
     property bool menuOpen: false
     readonly property var tabList: [
         { key: "home", label: Tr.t("Home"), icon: "go-home" },
+        { key: "overview", label: Tr.t("Overview"), icon: "view-grid" },
         { key: "music", label: Tr.t("Music"), icon: "media-playback-start" },
         { key: "timer", label: Tr.t("Timer"), icon: "chronometer" },
         { key: "mixer", label: Tr.t("Sound Mixer"), icon: "view-media-equalizer" },
@@ -610,6 +611,21 @@ Item {
             sourceComponent: UpdatesTab {
                 packages: panel.updatePackages
                 onUpgradeRequested: panel.upgradeRequested()
+            }
+        }
+        Loader {
+            objectName: "overviewTab"
+            anchors.fill: parent
+            // Like the System tab: the tab is only built while it is open, so its timer and its
+            // reading of the machine's numbers stop with it.
+            active: panel.tab === "overview"
+            sourceComponent: OverviewTab {
+                stats: SystemStats
+                prayers: panel.prayers
+                player: panel.player
+                weather: panel.weather
+                hour12: panel.hour12
+                now: panel.now
             }
         }
         Loader {

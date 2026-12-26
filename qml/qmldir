@@ -6,3 +6,4 @@
 # build directory and lists every component; this one deliberately lists nothing else, so a
 # directory import still resolves the components by filename exactly as it did before.
 singleton Tr 1.0 Tr.qml
+singleton Motion 1.0 Motion.qml
