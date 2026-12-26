@@ -50,7 +50,14 @@ Both are in the port on purpose, with the reason written next to the code:
 - **The card surface is a dark base with the accent as a tint.** `cardSurface()` in `qml/logic.js`
   keeps the island's base colour and mixes at most a fifth of the wanted colour into it, so a bright
   accent or cover colour cannot make the card lighter than the island under it and read as a wash
-  on a bright wallpaper. Used by `ownColors()` for every card and alternate surface.
+  on a bright wallpaper. Used by `ownColors()` for solid cards and alternate surfaces.
+
+  The trap, because whoever reads this next will walk into it: **on glass the card is already a
+  tint.** A glass card is a thin layer of its colour (alpha 0.09) over the island's own base, which
+  is exactly the "dark base, colour as a tint" the rule asks for. Running the guard on it as well
+  tints it twice, and a glass card set to red comes out dark red instead of a red wash. So the
+  guard applies to solid cards only and the glass path is left as upstream wrote it. Upstream's
+  `test_own_colours` caught this when we got it wrong; the test was right and the code was not.
 - **Media icons are asked for by their `-symbolic` name.** `qml/GlyphIcon.qml` maps the media and
   audio names to the symbolic variant when it falls back to the icon theme, because a theme draws
   the plain name as a solid disc. The island's own bundled icons were already outlines.
