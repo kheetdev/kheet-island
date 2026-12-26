@@ -1,0 +1,1454 @@
+import QtQuick
+import QtQuick.Controls as QQC
+import QtQuick.Layouts
+import QtQuick.Dialogs
+import QtCore
+import org.kde.kirigami as Kirigami
+import "logic.js" as L
+
+QQC.ApplicationWindow {
+    id: win
+
+    required property var prefs
+    property var calendar: null
+    // { lat, lon, country } the prayer times are for; country picks the automatic method.
+    property var prayerPlace: null
+    // The AppConfig singleton; passed in so the window also loads without the C++ module (tests).
+    property var appConfig: null
+    // BlurSettings: KWin's blur strength. Passed in, like appConfig, so tests load without it.
+    property var blur: null
+    // ThemeStore, passed in for the same reason; without it the themes aren't shown.
+    property var themeStore: null
+    signal tourRequested()
+
+    title: Tr.t("Dynamic Island settings")
+    width: 760
+    height: 600
+    minimumWidth: 620
+    minimumHeight: 400
+    // The island is a layer-shell surface, which can't parent a normal window.
+    transientParent: null
+    // Arabic runs right to left, like the island it belongs to.
+    LayoutMirroring.enabled: Tr.rtl
+    LayoutMirroring.childrenInherit: true
+
+    readonly property var calendarUrls: L.toList(prefs.calendar.icsUrls)
+    readonly property var disabledUrls: L.toList(prefs.calendar.disabled)
+    readonly property var hiddenButtons: L.toList(prefs.quickButtons.hidden)
+    readonly property var lyricSourcesOff: L.toList(prefs.behaviour.lyricSourcesOff)
+    readonly property var links: L.parseLinks(prefs.tools.links)
+    readonly property var knownApps: L.parseKnownApps(prefs.history.known)
+    readonly property var offApps: L.toList(prefs.history.off)
+    readonly property var urgentApps: L.toList(prefs.fullScreen.urgent)
+
+    function saveLinks(list) { prefs.tools.links = JSON.stringify(list) }
+    function moved(list, from, to) {
+        const out = list.slice()
+        out.splice(to, 0, out.splice(from, 1)[0])
+        return out
+    }
+
+    function toggled(list, item, on) {
+        const rest = list.filter(x => x !== item)
+        return on ? rest.concat([item]) : rest
+    }
+
+    property int page: 0
+
+    // Search: matches the text of every label, switch, check box and button on the pages.
+    property string query: ""
+    // Filled when the query changes, not as a binding: the labels' text isn't bindable from here.
+    property var results: []
+    onQueryChanged: results = query.trim().length >= 2 ? searchFor(query) : []
+    function searchFor(q) {
+        const words = q.toLowerCase().trim().split(/\s+/)
+        const out = []
+        const seen = {}
+        for (let i = 0; i < stack.children.length; ++i) {
+            const pg = stack.children[i]
+            collectText(pg, i, pg.title, words, out, seen)
+        }
+        return out.slice(0, 40)
+    }
+    function collectText(item, pageIndex, pageTitle, words, out, seen) {
+        // Text fields hold what the user typed, not a setting's name.
+        const editable = item.cursorPosition !== undefined
+        if (!editable && typeof item.text === "string" && item.text.length > 1 && item.objectName !== "searchSkip") {
+            const label = item.text.replace(/:$/, "").replace(/&/g, "")
+            const hay = (label + " " + pageTitle).toLowerCase()
+            const key = pageIndex + "|" + label
+            if (!seen[key] && label !== pageTitle && words.every(w => hay.includes(w))) {
+                seen[key] = true
+                out.push({ label: label, page: pageIndex, pageTitle: pageTitle, item: item })
+            }
+        }
+        for (let c = 0; c < item.children.length; ++c)
+            collectText(item.children[c], pageIndex, pageTitle, words, out, seen)
+    }
+    // Opens a result's page, scrolls it into view and flashes it.
+    function reveal(r) {
+        query = ""
+        page = r.page
+        const pg = stack.children[r.page]
+        Qt.callLater(() => {
+            const flick = pg.contentItem
+            const p = r.item.mapToItem(flick.contentItem, 0, 0)
+            flick.contentY = Math.max(0, Math.min(p.y - 40, flick.contentHeight - flick.height))
+            const q = r.item.mapToItem(win.contentItem, 0, 0)
+            flash.x = q.x - 6
+            flash.y = q.y - 4
+            flash.width = r.item.width + 12
+            flash.height = r.item.height + 8
+            flash.target = r.item
+            flashAnim.restart()
+        })
+    }
+    readonly property var pages: [
+            { label: Tr.t("Look"), icon: "preferences-desktop-theme-global" },
+            { label: Tr.t("Themes"), icon: "preferences-desktop-color" },
+            { label: Tr.t("Behaviour"), icon: "preferences-system-windows-behavior" },
+            { label: Tr.t("Alerts"), icon: "preferences-desktop-notification" },
+            { label: Tr.t("When idle"), icon: "preferences-desktop-screensaver" },
+            { label: Tr.t("Calendar"), icon: "view-calendar" },
+            { label: Tr.t("Weather"), icon: "weather-few-clouds" },
+            { label: Tr.t("Prayer times"), icon: "chronometer" },
+            { label: Tr.t("Quick buttons"), icon: "view-grid" },
+            { label: Tr.t("Quick links"), icon: "link" },
+            { label: Tr.t("General"), icon: "preferences-system" }
+    ]
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // One page per topic, so no single page turns into a long scroll.
+        ColumnLayout {
+            Layout.fillHeight: true
+            Layout.preferredWidth: 190
+            Layout.maximumWidth: 190
+            spacing: 0
+        Kirigami.SearchField {
+            id: search
+            objectName: "settingsSearch"
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            placeholderText: Tr.t("Search settings")
+            text: win.query
+            onTextChanged: win.query = text
+            Keys.onReturnPressed: if (win.results.length) win.reveal(win.results[0])
+            Keys.onEscapePressed: win.query = ""
+        }
+        QQC.Label {
+            objectName: "searchEmpty"
+            visible: win.query.trim().length >= 2 && win.results.length === 0
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
+            text: Tr.t("Nothing matches.")
+            opacity: 0.7
+            wrapMode: Text.WordWrap
+        }
+        QQC.ScrollView {
+            visible: win.results.length > 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            ListView {
+                objectName: "searchResults"
+                model: win.results
+                delegate: QQC.ItemDelegate {
+                    required property var modelData
+                    required property int index
+                    objectName: "searchResult" + index
+                    width: ListView.view.width
+                    contentItem: Column {
+                        QQC.Label {
+                            width: parent.width
+                            text: modelData.label
+                            elide: Text.ElideRight
+                        }
+                        QQC.Label {
+                            width: parent.width
+                            text: modelData.pageTitle
+                            font: Kirigami.Theme.smallFont
+                            opacity: 0.7
+                        }
+                    }
+                    onClicked: win.reveal(modelData)
+                }
+            }
+        }
+        QQC.ScrollView {
+            visible: win.query.trim().length < 2
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            ListView {
+                topMargin: Kirigami.Units.smallSpacing
+                model: win.pages
+                delegate: QQC.ItemDelegate {
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    text: modelData.label
+                    icon.name: modelData.icon
+                    highlighted: win.page === index
+                    onClicked: win.page = index
+                }
+            }
+        }
+        }
+        Kirigami.Separator { Layout.fillHeight: true }
+        StackLayout {
+            id: stack
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            currentIndex: win.page
+            Page {
+                title: Tr.t("Look")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    QQC.ButtonGroup { id: lookGroup }
+                    QQC.RadioButton {
+                        Kirigami.FormData.label: Tr.t("Style:")
+                        text: Tr.t("Notch, joined to the top edge")
+                        QQC.ButtonGroup.group: lookGroup
+                        checked: win.prefs.style.look === "notch"
+                        onToggled: win.prefs.style.look = "notch"
+                    }
+                    QQC.RadioButton {
+                        text: Tr.t("Pill, floating below the edge")
+                        QQC.ButtonGroup.group: lookGroup
+                        checked: win.prefs.style.look === "pill"
+                        onToggled: win.prefs.style.look = "pill"
+                    }
+                    RowLayout {
+                        Kirigami.FormData.label: Tr.t("Accent colour:")
+                        spacing: 8
+                        Repeater {
+                            model: ["#0a84ff", "#5e5ce6", "#bf5af2", "#ff375f", "#ff453a", "#ff9f0a", "#ffd60a", "#30d158", "#64d2ff", "#8e8e93"]
+                            delegate: Rectangle {
+                                required property string modelData
+                                readonly property bool current: win.prefs.style.accent.toLowerCase() === modelData
+                                width: 26
+                                height: 26
+                                radius: 13
+                                color: modelData
+                                border.width: current ? 3 : 0
+                                border.color: Kirigami.Theme.textColor
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.prefs.style.accent = parent.modelData
+                                }
+                            }
+                        }
+                        QQC.Button {
+                            text: Tr.t("Custom…")
+                            icon.name: "color-picker"
+                            onClicked: accentDialog.open()
+                        }
+                    }
+                    QQC.CheckBox {
+                        objectName: "coverTint"
+                        text: Tr.t("Tint music controls with the cover's colour")
+                        checked: win.prefs.style.coverTint
+                        onToggled: win.prefs.style.coverTint = checked
+                    }
+                    QQC.CheckBox {
+                        objectName: "systemIcons"
+                        Kirigami.FormData.label: Tr.t("Icons:")
+                        text: Tr.t("Use system icons")
+                        checked: win.prefs.style.systemIcons
+                        onToggled: win.prefs.style.systemIcons = checked
+                    }
+                    QQC.CheckBox {
+                        objectName: "systemFont"
+                        Kirigami.FormData.label: Tr.t("Font:")
+                        text: Tr.t("Use system font")
+                        checked: win.prefs.style.systemFont
+                        onToggled: win.prefs.style.systemFont = checked
+                    }
+                    QQC.ComboBox {
+                        objectName: "modePicker"
+                        Kirigami.FormData.label: Tr.t("Colours:")
+                        textRole: "label"
+                        valueRole: "key"
+                        model: [{ key: "dark", label: Tr.t("Dark") }, { key: "light", label: Tr.t("Light") }, { key: "system", label: Tr.t("Follow Plasma") }]
+                        currentIndex: Math.max(0, model.findIndex(m => m.key === win.prefs.style.theme))
+                        onActivated: win.prefs.style.theme = currentValue
+                    }
+                    RowLayout {
+                        Kirigami.FormData.label: Tr.t("Island colour:")
+                        spacing: 8
+                        Repeater {
+                            model: ["", "#000000", "#1c1c1e", "#0b1f33", "#1e1033", "#0f2a1d", "#2a1512", "#f2f2f7", "#fff4dc"]
+                            delegate: Rectangle {
+                                required property string modelData
+                                required property int index
+                                objectName: "islandColor" + index
+                                readonly property bool current: (win.prefs.style.color || "").toLowerCase() === modelData
+                                width: 26
+                                height: 26
+                                radius: 13
+                                // The first one follows dark or light, shown half dark, half light.
+                                color: modelData || "#000000"
+                                border.width: current ? 3 : 1
+                                border.color: current ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+                                Rectangle {
+                                    visible: parent.modelData === ""
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.rightMargin: parent.border.width
+                                    width: parent.width / 2 - parent.border.width
+                                    height: parent.height - 2 * parent.border.width
+                                    radius: height / 2
+                                    color: "#f2f2f7"
+                                }
+                                QQC.ToolTip.visible: swatchArea.containsMouse
+                                QQC.ToolTip.text: modelData === "" ? "Follow dark or light" : modelData
+                                MouseArea {
+                                    id: swatchArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.prefs.style.color = parent.modelData
+                                }
+                            }
+                        }
+                        QQC.Button {
+                            objectName: "islandColorCustom"
+                            text: Tr.t("Custom…")
+                            icon.name: "color-picker"
+                            onClicked: islandColorDialog.open()
+                        }
+                    }
+                    ColorDialog {
+                        id: islandColorDialog
+                        title: Tr.t("Choose the island's colour")
+                        selectedColor: win.prefs.style.color || "#000000"
+                        onAccepted: win.prefs.style.color = selectedColor.toString().slice(0, 7)
+                    }
+                    QQC.CheckBox {
+                        objectName: "glass"
+                        Kirigami.FormData.label: Tr.t("Glass:")
+                        text: Tr.t("Clear glass below a solid top")
+                        checked: win.prefs.style.glass
+                        onToggled: win.prefs.style.glass = checked
+                    }
+                    SliderRow {
+                        objectName: "glassTint"
+                        Kirigami.FormData.label: Tr.t("Glass tint:")
+                        visible: win.prefs.style.glass
+                        from: 0; to: 100; suffix: "%"
+                        value: win.prefs.style.glassTint
+                        onMoved: v => win.prefs.style.glassTint = v
+                    }
+                    QQC.CheckBox {
+                        objectName: "refraction"
+                        visible: win.prefs.style.glass && win.blur !== null && win.blur.canRefract
+                        text: Tr.t("Bend what is behind the edges, like a lens")
+                        checked: win.blur !== null && win.blur.refraction
+                        onToggled: win.blur.refraction = checked
+                    }
+                    QQC.Label {
+                        visible: win.prefs.style.glass && win.blur !== null && win.blur.canRefract
+                        Layout.maximumWidth: 380
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                        text: Tr.t("Better Blur DX does this, for every blurred window. It blurs too: set the blur strength to 1 for the clearest glass.")
+                    }
+                    SliderRow {
+                        objectName: "islandOpacity"
+                        // Glass sets its own opacity and blur.
+                        visible: !win.prefs.style.glass
+                        Kirigami.FormData.label: Tr.t("Opacity:")
+                        from: 20; to: 100; suffix: "%"
+                        value: L.islandOpacity(win.prefs.style.opacity, win.prefs.style.translucent)
+                        onMoved: v => win.prefs.style.opacity = v
+                    }
+                    QQC.CheckBox {
+                        objectName: "translucent"
+                        visible: !win.prefs.style.glass
+                        text: Tr.t("Blur what shows through")
+                        enabled: L.islandOpacity(win.prefs.style.opacity, win.prefs.style.translucent) < 100
+                        checked: win.prefs.style.translucent
+                        onToggled: {
+                            // Old configs have no opacity yet; keep the one they see instead of letting it follow this box.
+                            if (win.prefs.style.opacity < 0)
+                                win.prefs.style.opacity = L.islandOpacity(-1, win.prefs.style.translucent)
+                            win.prefs.style.translucent = checked
+                        }
+                    }
+                    SliderRow {
+                        objectName: "blurStrength"
+                        Kirigami.FormData.label: Tr.t("Blur strength:")
+                        visible: win.blur !== null
+                        enabled: win.blur !== null && win.blur.effect !== "" && (win.prefs.style.glass ? win.blur.refraction : win.prefs.style.translucent)
+                        from: 1; to: 15; suffix: ""
+                        value: win.blur ? win.blur.strength : 12
+                        onMoved: v => win.blur.strength = v
+                    }
+                    QQC.Label {
+                        visible: win.blur !== null
+                        Layout.maximumWidth: 380
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                        text: win.blur && win.blur.effect === "" ? "No blur effect is running in KWin."
+                            : "KWin has one blur strength for every window, so this changes the blur everywhere"
+                              + (win.blur && win.blur.effect === "better_blur_dx" ? " (Better Blur DX's setting)." : ".")
+                    }
+                    QQC.CheckBox {
+                        objectName: "liveBars"
+                        text: Tr.t("Level bars follow the sound")
+                        checked: win.prefs.style.liveBars
+                        onToggled: win.prefs.style.liveBars = checked
+                    }
+                    ColorDialog {
+                        id: accentDialog
+                        title: Tr.t("Choose an accent colour")
+                        selectedColor: win.prefs.style.accent
+                        onAccepted: win.prefs.style.accent = selectedColor.toString()
+                    }
+                    Item { Kirigami.FormData.isSection: true }
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("Height:")
+                        from: 24; to: 48; suffix: " px"
+                        value: win.prefs.shape.height
+                        onMoved: v => win.prefs.shape.height = v
+                    }
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("Width when empty:")
+                        from: 100; to: 320; suffix: " px"
+                        value: win.prefs.shape.idleWidth
+                        onMoved: v => win.prefs.shape.idleWidth = v
+                    }
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("Width with music or timer:")
+                        from: 160; to: 420; suffix: " px"
+                        value: win.prefs.shape.compactWidth
+                        onMoved: v => win.prefs.shape.compactWidth = v
+                    }
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("Corner roundness:")
+                        from: 0; to: 20; suffix: " px"
+                        value: win.prefs.shape.radius
+                        onMoved: v => win.prefs.shape.radius = v
+                    }
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("Curves at the top:")
+                        enabled: win.prefs.style.look === "notch"
+                        from: 0; to: 16; suffix: " px"
+                        value: win.prefs.shape.ears
+                        onMoved: v => win.prefs.shape.ears = v
+                    }
+                    Item { Kirigami.FormData.isSection: true }
+                    QQC.CheckBox {
+                        Kirigami.FormData.label: Tr.t("Top of the open panel:")
+                        text: Tr.t("Time")
+                        checked: win.prefs.panel.time
+                        onToggled: win.prefs.panel.time = checked
+                    }
+                    QQC.CheckBox {
+                        text: Tr.t("Date")
+                        checked: win.prefs.panel.date
+                        onToggled: win.prefs.panel.date = checked
+                    }
+                    QQC.CheckBox {
+                        objectName: "hour12"
+                        Kirigami.FormData.label: Tr.t("Clock:")
+                        text: Tr.t("12-hour (3:45 PM)")
+                        checked: win.prefs.panel.hour12
+                        onToggled: win.prefs.panel.hour12 = checked
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("Themes")
+                ThemePicker {
+                    id: themePicker
+                    objectName: "themePicker"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing * 3
+                    Layout.rightMargin: Kirigami.Units.largeSpacing * 3
+                    prefs: win.prefs
+                    store: win.themeStore
+                }
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    Item {
+                        Kirigami.FormData.isSection: true
+                        Kirigami.FormData.label: Tr.t("Make your own")
+                    }
+                    QQC.Label {
+                        Layout.maximumWidth: 380
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                        text: Tr.t("A theme saves these and everything about the style, colours and sizes in Look.")
+                    }
+                    ColorRow { Kirigami.FormData.label: Tr.t("Text colour:"); key: "textColor" }
+                    ColorRow { Kirigami.FormData.label: Tr.t("Secondary text:"); key: "dimTextColor" }
+                    ColorRow { Kirigami.FormData.label: Tr.t("Card colour:"); key: "cardColor" }
+                    ColorRow { Kirigami.FormData.label: Tr.t("Button colour:"); key: "buttonColor" }
+                    RowLayout {
+                        id: pictureRow
+                        objectName: "backgroundPicture"
+                        Kirigami.FormData.label: Tr.t("Background picture:")
+                        visible: win.themeStore !== null
+                        spacing: 8
+                        property string error: ""
+                        function choose(url) {
+                            error = win.themeStore.checkPicture(url)
+                            if (!error)
+                                win.prefs.style.background = url.toString()
+                        }
+                        QQC.Label {
+                            Layout.maximumWidth: 200
+                            elide: Text.ElideMiddle
+                            text: decodeURIComponent(win.prefs.style.background.split("?")[0].split("/").pop()) || "None"
+                        }
+                        QQC.Button {
+                            text: Tr.t("Choose…")
+                            icon.name: "document-open"
+                            onClicked: pictureDialog.open()
+                        }
+                        QQC.Button {
+                            objectName: "removePicture"
+                            visible: win.prefs.style.background !== ""
+                            text: Tr.t("Remove")
+                            icon.name: "edit-clear"
+                            onClicked: win.prefs.style.background = ""
+                        }
+                    }
+                    QQC.Label {
+                        objectName: "pictureError"
+                        visible: pictureRow.error !== ""
+                        Layout.maximumWidth: 380
+                        wrapMode: Text.WordWrap
+                        color: Kirigami.Theme.negativeTextColor
+                        text: pictureRow.error
+                    }
+                    FileDialog {
+                        id: pictureDialog
+                        title: Tr.t("Choose a background picture")
+                        nameFilters: ["Pictures (*.png *.jpg *.jpeg *.webp)"]
+                        onAccepted: pictureRow.choose(selectedFile)
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("Behaviour")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("Switch music and timer every:")
+                        from: 3; to: 30; suffix: " s"
+                        value: win.prefs.behaviour.cycleSeconds
+                        onMoved: v => win.prefs.behaviour.cycleSeconds = v
+                    }
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("After a swipe, hold for:")
+                        from: 5; to: 60; suffix: " s"
+                        value: win.prefs.behaviour.swipeHoldSeconds
+                        onMoved: v => win.prefs.behaviour.swipeHoldSeconds = v
+                    }
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("Keep paused music for:")
+                        from: 1; to: 60; suffix: " min"
+                        value: win.prefs.behaviour.pausedMinutes
+                        onMoved: v => win.prefs.behaviour.pausedMinutes = v
+                    }
+                    QQC.CheckBox {
+                        Kirigami.FormData.label: Tr.t("Headphones:")
+                        text: Tr.t("Pause music when headphones or Bluetooth audio disconnect")
+                        checked: win.prefs.behaviour.pauseOnUnplug
+                        onToggled: win.prefs.behaviour.pauseOnUnplug = checked
+                    }
+                    QQC.CheckBox {
+                        Kirigami.FormData.label: Tr.t("Missing song covers:")
+                        text: Tr.t("Look up on iTunes (sends the artist and title to Apple)")
+                        checked: win.prefs.behaviour.coverLookup
+                        onToggled: win.prefs.behaviour.coverLookup = checked
+                    }
+                    QQC.CheckBox {
+                        objectName: "lyricsSwitch"
+                        Kirigami.FormData.label: Tr.t("Lyrics:")
+                        text: Tr.t("Show lyrics in the Music tab (sends the song to the sources below when shown)")
+                        checked: win.prefs.behaviour.lyrics
+                        onToggled: win.prefs.behaviour.lyrics = checked
+                    }
+                    QQC.CheckBox {
+                        objectName: "pillLyricsSwitch"
+                        text: Tr.t("Show the line being sung in place of the title on the pill")
+                        enabled: win.prefs.behaviour.lyrics
+                        checked: win.prefs.behaviour.pillLyrics
+                        onToggled: win.prefs.behaviour.pillLyrics = checked
+                    }
+                    Repeater {
+                        model: L.lyricSources
+                        delegate: QQC.CheckBox {
+                            required property var modelData
+                            required property int index
+                            objectName: "lyricSource_" + modelData.key
+                            Kirigami.FormData.label: index === 0 ? "Lyrics sources:" : ""
+                            text: modelData.label + " (" + modelData.note + ")"
+                            enabled: win.prefs.behaviour.lyrics
+                            checked: !win.lyricSourcesOff.includes(modelData.key)
+                            onToggled: win.prefs.behaviour.lyricSourcesOff = win.toggled(win.lyricSourcesOff, modelData.key, !checked)
+                        }
+                    }
+                    QQC.ButtonGroup { id: openGroup }
+                    QQC.RadioButton {
+                        Kirigami.FormData.label: Tr.t("Open the panel:")
+                        text: Tr.t("On click")
+                        QQC.ButtonGroup.group: openGroup
+                        checked: !win.prefs.behaviour.openOnHover
+                        onToggled: win.prefs.behaviour.openOnHover = false
+                    }
+                    QQC.RadioButton {
+                        text: Tr.t("When the pointer rests on it")
+                        QQC.ButtonGroup.group: openGroup
+                        checked: win.prefs.behaviour.openOnHover
+                        onToggled: win.prefs.behaviour.openOnHover = true
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("Alerts")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    Repeater {
+                        model: [
+                            { key: "levels", label: Tr.t("Volume and brightness (hides Plasma's box)") },
+                            { key: "notifications", label: Tr.t("Notifications (hides Plasma's popups)") },
+                            { key: "privacy", label: Tr.t("Microphone and camera in use") },
+                            { key: "devices", label: Tr.t("Bluetooth devices connecting") },
+                            { key: "meetings", label: Tr.t("Join button for meetings") },
+                            { key: "power", label: Tr.t("Charger plugged in or out") },
+                            { key: "jobs", label: Tr.t("Downloads and file copies") },
+                            { key: "internet", label: Tr.t("Internet down or back") },
+                            { key: "disk", label: Tr.t("Drive almost full") },
+                            { key: "events", label: Tr.t("Calendar events 5 minutes before") },
+                            { key: "quakes", label: Tr.t("Earthquakes felt near you (Indonesia, from BMKG)") },
+                            { key: "vpn", label: Tr.t("VPN connecting or dropping") },
+                            { key: "memory", label: Tr.t("Memory almost full") },
+                            { key: "heat", label: Tr.t("Processor too hot") }
+                        ]
+                        delegate: QQC.CheckBox {
+                            required property var modelData
+                            required property int index
+                            Kirigami.FormData.label: index === 0 ? "Show:" : ""
+                            text: modelData.label
+                            checked: win.prefs.show[modelData.key]
+                            onToggled: win.prefs.show[modelData.key] = checked
+                        }
+                    }
+
+                    // What still comes in front of a full-screen game or film.
+                    Item { Kirigami.FormData.isSection: true }
+                    Repeater {
+                        model: [
+                            { key: "levels", label: Tr.t("Volume and brightness") },
+                            { key: "jobs", label: Tr.t("Downloads and file copies") },
+                            { key: "privacy", label: Tr.t("Microphone and camera in use") },
+                            { key: "devices", label: Tr.t("Bluetooth devices connecting") },
+                            { key: "power", label: Tr.t("Charger plugged in or out") },
+                            { key: "prayer", label: Tr.t("Prayer times") },
+                            { key: "allNotifications", label: Tr.t("Show all notifications") }
+                        ]
+                        delegate: QQC.CheckBox {
+                            required property var modelData
+                            required property int index
+                            objectName: "fullScreen-" + modelData.key
+                            Kirigami.FormData.label: index === 0 ? "Over full-screen apps:" : ""
+                            text: modelData.label
+                            checked: win.prefs.fullScreen[modelData.key]
+                            onToggled: win.prefs.fullScreen[modelData.key] = checked
+                        }
+                    }
+                    ColumnLayout {
+                        Kirigami.FormData.label: Tr.t("Urgent apps:")
+                        spacing: 0
+                        QQC.Label {
+                            visible: win.knownApps.length === 0
+                            text: Tr.t("Apps show up here once they send a notification.")
+                            opacity: 0.7
+                        }
+                        Repeater {
+                            model: win.knownApps
+                            delegate: RowLayout {
+                                id: urgent
+                                required property var modelData
+                                QQC.CheckBox {
+                                    id: urgentBox
+                                    objectName: "urgentApp-" + urgent.modelData.key
+                                    enabled: !win.prefs.fullScreen.allNotifications
+                                    checked: win.urgentApps.includes(urgent.modelData.key)
+                                    onToggled: win.prefs.fullScreen.urgent = win.toggled(win.urgentApps, urgent.modelData.key, checked)
+                                }
+                                Kirigami.Icon {
+                                    enabled: urgentBox.enabled
+                                    implicitWidth: Kirigami.Units.iconSizes.small
+                                    implicitHeight: Kirigami.Units.iconSizes.small
+                                    source: urgent.modelData.icon || "preferences-desktop-notification"
+                                    fallback: "preferences-desktop-notification"
+                                }
+                                QQC.Label {
+                                    enabled: urgentBox.enabled
+                                    text: urgent.modelData.name
+                                }
+                            }
+                        }
+                    }
+
+                    Item { Kirigami.FormData.isSection: true }
+                    QQC.CheckBox {
+                        objectName: "historySave"
+                        Kirigami.FormData.label: Tr.t("History:")
+                        text: Tr.t("Save notifications")
+                        checked: win.prefs.history.save
+                        onToggled: win.prefs.history.save = checked
+                    }
+                    QQC.ComboBox {
+                        objectName: "historyDays"
+                        Kirigami.FormData.label: Tr.t("Keep them for:")
+                        enabled: win.prefs.history.save
+                        textRole: "label"
+                        valueRole: "days"
+                        readonly property var choices: [
+                            { days: 1, label: Tr.t("1 day") },
+                            { days: 7, label: Tr.t("7 days") },
+                            { days: 30, label: Tr.t("30 days") }
+                        ]
+                        model: choices
+                        // indexOfValue() gives -1 before the model loads, so the index is found by hand.
+                        currentIndex: Math.max(0, choices.findIndex(c => c.days === win.prefs.history.days))
+                        onActivated: win.prefs.history.days = currentValue
+                    }
+                    // Switching a kind or an app off only stops new ones; what is saved stays.
+                    Repeater {
+                        model: [
+                            { key: "system", label: Tr.t("System") },
+                            { key: "apps", label: Tr.t("Apps") },
+                            { key: "others", label: Tr.t("Others") }
+                        ]
+                        delegate: ColumnLayout {
+                            id: kind
+                            required property var modelData
+                            required property int index
+                            Kirigami.FormData.label: index === 0 ? "Save from:" : ""
+                            spacing: 0
+                            QQC.CheckBox {
+                                objectName: "historyKind-" + kind.modelData.key
+                                text: kind.modelData.label
+                                enabled: win.prefs.history.save
+                                checked: win.prefs.history[kind.modelData.key]
+                                onToggled: win.prefs.history[kind.modelData.key] = checked
+                            }
+                            Repeater {
+                                model: win.knownApps.filter(a => a.kind === kind.modelData.key)
+                                delegate: RowLayout {
+                                    id: app
+                                    required property var modelData
+                                    Layout.leftMargin: Kirigami.Units.gridUnit * 1.5
+                                    QQC.CheckBox {
+                                        id: appBox
+                                        objectName: "historyApp-" + app.modelData.key
+                                        enabled: win.prefs.history.save && win.prefs.history[kind.modelData.key]
+                                        checked: !win.offApps.includes(app.modelData.key)
+                                        onToggled: win.prefs.history.off = win.toggled(win.offApps, app.modelData.key, !checked)
+                                    }
+                                    Kirigami.Icon {
+                                        enabled: appBox.enabled
+                                        implicitWidth: Kirigami.Units.iconSizes.small
+                                        implicitHeight: Kirigami.Units.iconSizes.small
+                                        source: app.modelData.icon || "preferences-desktop-notification"
+                                        fallback: "preferences-desktop-notification"
+                                    }
+                                    QQC.Label {
+                                        enabled: appBox.enabled
+                                        text: app.modelData.name
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("When idle")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    QQC.ButtonGroup { id: idleGroup }
+                    Repeater {
+                        model: [
+                            { key: "glances", label: Tr.t("Glances") },
+                            { key: "animation", label: Tr.t("My animation") },
+                            { key: "nothing", label: Tr.t("Nothing") }
+                        ]
+                        delegate: QQC.RadioButton {
+                            required property var modelData
+                            required property int index
+                            Kirigami.FormData.label: index === 0 ? "Show:" : ""
+                            text: modelData.label
+                            QQC.ButtonGroup.group: idleGroup
+                            checked: win.prefs.idle.mode === modelData.key
+                            onToggled: win.prefs.idle.mode = modelData.key
+                        }
+                    }
+                    QQC.CheckBox {
+                        visible: win.prefs.idle.mode === "glances"
+                        Kirigami.FormData.label: Tr.t("Glances:")
+                        text: Tr.t("Events starting in 30 minutes or less")
+                        checked: win.prefs.idle.events
+                        onToggled: win.prefs.idle.events = checked
+                    }
+                    QQC.CheckBox {
+                        visible: win.prefs.idle.mode === "glances"
+                        text: Tr.t("Battery (warns at 15% or less)")
+                        checked: win.prefs.idle.battery
+                        onToggled: win.prefs.idle.battery = checked
+                    }
+                    QQC.CheckBox {
+                        visible: win.prefs.idle.mode === "glances"
+                        text: Tr.t("Time")
+                        checked: win.prefs.idle.time
+                        onToggled: win.prefs.idle.time = checked
+                    }
+                    QQC.CheckBox {
+                        visible: win.prefs.idle.mode === "glances"
+                        text: Tr.t("Weather")
+                        checked: win.prefs.idle.weather
+                        onToggled: win.prefs.idle.weather = checked
+                    }
+                    QQC.CheckBox {
+                        visible: win.prefs.idle.mode === "glances"
+                        text: Tr.t("Pending system updates")
+                        checked: win.prefs.idle.updates
+                        onToggled: win.prefs.idle.updates = checked
+                    }
+                    QQC.CheckBox {
+                        visible: win.prefs.idle.mode === "glances"
+                        text: Tr.t("Next task from the To-Do list")
+                        checked: win.prefs.idle.todo
+                        onToggled: win.prefs.idle.todo = checked
+                    }
+                    QQC.ComboBox {
+                        id: artPicker
+                        visible: win.prefs.idle.mode === "animation"
+                        Kirigami.FormData.label: Tr.t("Animation:")
+                        readonly property string current: win.prefs.idle.animation || "builtin:aurora"
+                        textRole: "label"
+                        valueRole: "key"
+                        model: [
+                            { key: "builtin:aurora", label: Tr.t("Aurora") },
+                            { key: "builtin:wave", label: Tr.t("Wave") },
+                            { key: "builtin:fireflies", label: Tr.t("Fireflies") },
+                            { key: "builtin:cat", label: Tr.t("Cat") },
+                            { key: "file", label: Tr.t("My own GIF or WebP…") }
+                        ]
+                        currentIndex: current.startsWith("builtin:") ? Math.max(0, indexOfValue(current)) : 4
+                        onActivated: {
+                            if (currentValue === "file")
+                                animationDialog.open()
+                            else
+                                win.prefs.idle.animation = currentValue
+                        }
+                    }
+                    RowLayout {
+                        visible: win.prefs.idle.mode === "animation" && !artPicker.current.startsWith("builtin:")
+                        Kirigami.FormData.label: Tr.t("File:")
+                        QQC.Label {
+                            Layout.maximumWidth: 200
+                            elide: Text.ElideMiddle
+                            text: decodeURIComponent(artPicker.current.split("/").pop())
+                        }
+                        QQC.Button {
+                            text: Tr.t("Change…")
+                            icon.name: "document-open"
+                            onClicked: animationDialog.open()
+                        }
+                    }
+                    QQC.Label {
+                        visible: win.prefs.idle.mode === "animation"
+                        text: Tr.t("Point at the island to see it play.")
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                    }
+                    QQC.CheckBox {
+                        visible: win.prefs.idle.mode === "animation"
+                        text: Tr.t("Only play when the pointer is on the island")
+                        checked: win.prefs.idle.animateOnHoverOnly
+                        onToggled: win.prefs.idle.animateOnHoverOnly = checked
+                    }
+                    FileDialog {
+                        id: animationDialog
+                        title: Tr.t("Choose an animation")
+                        nameFilters: ["Animations (*.gif *.webp)"]
+                        onAccepted: win.prefs.idle.animation = selectedFile.toString()
+                        onRejected: artPicker.currentIndex = artPicker.current.startsWith("builtin:") ? artPicker.indexOfValue(artPicker.current) : 4
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("Calendar")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    QQC.ComboBox {
+                        objectName: "holidayCountry"
+                        Kirigami.FormData.label: Tr.t("Holidays and festivals:")
+                        textRole: "label"
+                        valueRole: "key"
+                        readonly property string autoKey: L.holidayCountry("auto", Qt.locale().name, win.prayerPlace ? win.prayerPlace.country : "")
+                        model: [{ key: "auto", label: Tr.t("Automatic") + (autoKey ? " (" + L.holidayLabel(autoKey) + ")" : "") }, { key: "", label: Tr.t("None") }]
+                               .concat(L.HOLIDAY_COUNTRIES.map(c => ({ key: c.key, label: c.label })))
+                        currentIndex: Math.max(0, model.findIndex(m => m.key === win.prefs.calendar.holidays))
+                        onActivated: win.prefs.calendar.holidays = currentValue
+                    }
+                    QQC.CheckBox {
+                        objectName: "observances"
+                        text: Tr.t("Include festivals and religious days, not only public holidays")
+                        enabled: L.holidayCountry(win.prefs.calendar.holidays, Qt.locale().name, win.prayerPlace ? win.prayerPlace.country : "") !== ""
+                        checked: win.prefs.calendar.observances
+                        onToggled: win.prefs.calendar.observances = checked
+                    }
+                    SliderRow {
+                        Kirigami.FormData.label: Tr.t("Check for changes every:")
+                        from: 5; to: 120; suffix: " min"
+                        value: win.prefs.calendar.refreshMinutes
+                        onMoved: v => win.prefs.calendar.refreshMinutes = v
+                    }
+                    // One child for the whole list: rows added later would otherwise land at the end of the form.
+                    ColumnLayout {
+                        Kirigami.FormData.label: Tr.t("Calendars:")
+                        Kirigami.FormData.labelAlignment: Qt.AlignTop
+                        QQC.Label {
+                            visible: win.calendarUrls.length === 0
+                            text: Tr.t("None yet")
+                            opacity: 0.7
+                        }
+                        Repeater {
+                            model: win.calendarUrls
+                            delegate: RowLayout {
+                                required property string modelData
+                                QQC.Switch {
+                                    text: L.calendarLabel(modelData)
+                                    checked: !win.disabledUrls.includes(modelData)
+                                    onToggled: win.prefs.calendar.disabled = win.toggled(win.disabledUrls, modelData, !checked)
+                                }
+                                QQC.ToolButton {
+                                    icon.name: "edit-delete-remove"
+                                    text: Tr.t("Remove")
+                                    display: QQC.AbstractButton.IconOnly
+                                    QQC.ToolTip.text: text
+                                    QQC.ToolTip.visible: hovered
+                                    onClicked: {
+                                        win.prefs.calendar.icsUrls = win.calendarUrls.filter(u => u !== modelData)
+                                        win.prefs.calendar.disabled = win.disabledUrls.filter(u => u !== modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Kirigami.FormData.label: Tr.t("Add a calendar:")
+                        QQC.TextField {
+                            id: newUrl
+                            Layout.preferredWidth: 240
+                            // It's a secret link, so keep it off the screen.
+                            echoMode: TextInput.Password
+                            placeholderText: Tr.t("Secret address in iCal format")
+                            onAccepted: addButton.clicked()
+                        }
+                        QQC.Button {
+                            id: addButton
+                            text: Tr.t("Add")
+                            enabled: /^https?:\/\//.test(newUrl.text.trim()) && !win.calendarUrls.includes(newUrl.text.trim())
+                            onClicked: {
+                                win.prefs.calendar.icsUrls = win.calendarUrls.concat([newUrl.text.trim()])
+                                newUrl.clear()
+                            }
+                        }
+                    }
+                    QQC.Label {
+                        text: Tr.t("Google Calendar → Settings → your calendar → Integrate calendar → Secret address in iCal format.")
+                        wrapMode: Text.Wrap
+                        Layout.maximumWidth: 300
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                    }
+                    RowLayout {
+                        visible: win.calendar !== null && win.calendarUrls.length > 0
+                        QQC.Button {
+                            text: Tr.t("Refresh now")
+                            icon.name: "view-refresh"
+                            onClicked: win.calendar.refresh()
+                        }
+                        QQC.Label {
+                            opacity: 0.7
+                            text: !win.calendar || !win.calendar.loaded ? ""
+                                : win.calendar.ok ? "Updated " + L.clockTime(win.calendar.lastSuccess, win.prefs.panel.hour12)
+                                : "Couldn't reach the calendar"
+                        }
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("Weather")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    QQC.ButtonGroup { id: placeGroup }
+                    QQC.RadioButton {
+                        id: autoPlace
+                        Kirigami.FormData.label: Tr.t("Location:")
+                        text: Tr.t("Find automatically")
+                        QQC.ButtonGroup.group: placeGroup
+                        checked: win.prefs.weather.city === ""
+                        onToggled: win.prefs.weather.city = ""
+                    }
+                    QQC.RadioButton {
+                        id: manualPlace
+                        text: win.prefs.weather.city !== "" ? "Use " + win.prefs.weather.city : "Use a city I choose"
+                        QQC.ButtonGroup.group: placeGroup
+                        checked: win.prefs.weather.city !== ""
+                    }
+                    RowLayout {
+                        visible: manualPlace.checked
+                        QQC.TextField {
+                            id: cityField
+                            Layout.preferredWidth: 200
+                            placeholderText: Tr.t("City name")
+                            onAccepted: findButton.clicked()
+                        }
+                        QQC.Button {
+                            id: findButton
+                            text: Tr.t("Find")
+                            enabled: cityField.text.trim() !== ""
+                            onClicked: win.findCity(cityField.text.trim())
+                        }
+                    }
+                    QQC.Label {
+                        id: cityStatus
+                        visible: manualPlace.checked && text !== ""
+                        opacity: 0.7
+                    }
+                    QQC.ButtonGroup { id: unitGroup }
+                    QQC.RadioButton {
+                        Kirigami.FormData.label: Tr.t("Temperature:")
+                        text: Tr.t("Celsius (°C)")
+                        QQC.ButtonGroup.group: unitGroup
+                        checked: !win.prefs.weather.fahrenheit
+                        onToggled: win.prefs.weather.fahrenheit = false
+                    }
+                    QQC.RadioButton {
+                        text: Tr.t("Fahrenheit (°F)")
+                        QQC.ButtonGroup.group: unitGroup
+                        checked: win.prefs.weather.fahrenheit
+                        onToggled: win.prefs.weather.fahrenheit = true
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("Prayer times")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    readonly property bool on: win.prefs.prayer.enabled
+                    readonly property string autoMethod: L.prayerMethodFor(win.prayerPlace ? win.prayerPlace.country : "")
+                    readonly property string method: win.prefs.prayer.method === "auto" ? autoMethod : win.prefs.prayer.method
+                    QQC.CheckBox {
+                        objectName: "prayerEnabled"
+                        Kirigami.FormData.label: Tr.t("Prayer times:")
+                        text: Tr.t("Show prayer times")
+                        checked: win.prefs.prayer.enabled
+                        onToggled: win.prefs.prayer.enabled = checked
+                    }
+                    QQC.Label {
+                        text: Tr.t("Worked out on this computer for the place in Weather. A short reminder every 5 minutes from half an hour before each prayer, and an alert at its time.")
+                        wrapMode: Text.Wrap
+                        Layout.maximumWidth: 380
+                        opacity: 0.7
+                    }
+                    QQC.ComboBox {
+                        objectName: "prayerMethod"
+                        Kirigami.FormData.label: Tr.t("Method:")
+                        enabled: parent.on
+                        textRole: "label"
+                        valueRole: "key"
+                        readonly property var choices: [{ key: "auto", label: Tr.t("Automatic (") + L.PRAYER_METHODS[parent.autoMethod].name + ")" }]
+                            .concat(Object.keys(L.PRAYER_METHODS).map(k => ({ key: k, label: L.PRAYER_METHODS[k].name })))
+                        model: choices
+                        currentIndex: Math.max(0, choices.findIndex(c => c.key === win.prefs.prayer.method))
+                        onActivated: win.prefs.prayer.method = currentValue
+                    }
+                    Repeater {
+                        model: 5
+                        delegate: QQC.SpinBox {
+                            required property int index
+                            readonly property var method: L.PRAYER_METHODS[parent.method]
+                            objectName: "prayerAdjust-" + L.PRAYER_KEYS[index]
+                            Kirigami.FormData.label: (index === 0 ? "Adjust (minutes): " : "") + (method.localNames ? L.PRAYER_LOCAL_NAMES : L.PRAYER_NAMES)[index]
+                            enabled: parent.on
+                            from: -30
+                            to: 30
+                            value: Number(L.toList(win.prefs.prayer.adjust)[index]) || 0
+                            onValueChanged: if (value !== (Number(L.toList(win.prefs.prayer.adjust)[index]) || 0)) win.setPrayerAdjust(index, value)
+                        }
+                    }
+                    QQC.CheckBox {
+                        objectName: "prayerAdzan"
+                        Kirigami.FormData.label: Tr.t("Sound:")
+                        text: Tr.t("Play the call to prayer")
+                        enabled: parent.on
+                        checked: win.prefs.prayer.adzan
+                        onToggled: win.prefs.prayer.adzan = checked
+                    }
+                    RowLayout {
+                        Kirigami.FormData.label: Tr.t("Recording:")
+                        enabled: parent.on && win.prefs.prayer.adzan
+                        QQC.Label {
+                            objectName: "adzanFileName"
+                            text: win.prefs.prayer.adzanFile ? L.lastSegment(win.prefs.prayer.adzanFile) : "Built-in recording"
+                            elide: Text.ElideMiddle
+                            Layout.maximumWidth: 220
+                        }
+                        QQC.Button {
+                            text: Tr.t("Use my own…")
+                            onClicked: adzanDialog.openFor("adzanFile")
+                        }
+                        QQC.Button {
+                            objectName: "adzanBuiltIn"
+                            visible: win.prefs.prayer.adzanFile !== ""
+                            text: Tr.t("Use built-in")
+                            onClicked: win.prefs.prayer.adzanFile = ""
+                        }
+                    }
+                    RowLayout {
+                        Kirigami.FormData.label: Tr.t("Subuh:")
+                        enabled: parent.on && win.prefs.prayer.adzan
+                        QQC.Label {
+                            objectName: "adzanSubuhFileName"
+                            text: win.prefs.prayer.adzanSubuhFile ? L.lastSegment(win.prefs.prayer.adzanSubuhFile) : "Same as the others"
+                            elide: Text.ElideMiddle
+                            Layout.maximumWidth: 220
+                        }
+                        QQC.Button {
+                            text: Tr.t("Choose…")
+                            onClicked: adzanDialog.openFor("adzanSubuhFile")
+                        }
+                        QQC.Button {
+                            objectName: "adzanSubuhBuiltIn"
+                            visible: win.prefs.prayer.adzanSubuhFile !== ""
+                            text: Tr.t("Use the same")
+                            onClicked: win.prefs.prayer.adzanSubuhFile = ""
+                        }
+                    }
+                    FileDialog {
+                        id: adzanDialog
+                        // The prefs.prayer key the chosen file goes to.
+                        property string key: "adzanFile"
+                        function openFor(k) {
+                            key = k
+                            open()
+                        }
+                        title: key === "adzanSubuhFile" ? "Choose the call to prayer for Subuh" : "Choose a call to prayer"
+                        nameFilters: ["Audio (*.mp3 *.ogg *.oga *.opus *.flac *.wav)"]
+                        onAccepted: win.prefs.prayer[key] = selectedFile.toString()
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("Quick buttons")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    Repeater {
+                        model: [
+                            { key: "battery", label: Tr.t("Battery") },
+                            { key: "volume", label: Tr.t("Volume") },
+                            { key: "wifi", label: Tr.t("Wi-Fi") },
+                            { key: "bluetooth", label: Tr.t("Bluetooth") },
+                            { key: "dnd", label: Tr.t("Do not disturb") },
+                            { key: "awake", label: Tr.t("Keep screen awake") },
+                            { key: "screenshot", label: Tr.t("Screenshot") },
+                            { key: "lock", label: Tr.t("Lock screen") }
+                        ]
+                        delegate: QQC.CheckBox {
+                            required property var modelData
+                            required property int index
+                            Kirigami.FormData.label: index === 0 ? "Show:" : ""
+                            text: modelData.label
+                            checked: !win.hiddenButtons.includes(modelData.key)
+                            onToggled: win.prefs.quickButtons.hidden = win.toggled(win.hiddenButtons, modelData.key, !checked)
+                        }
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("Quick links")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    // One child for the whole list: rows added later would otherwise land at the end of the form.
+                    ColumnLayout {
+                        Kirigami.FormData.label: Tr.t("Links:")
+                        Kirigami.FormData.labelAlignment: Qt.AlignTop
+                        QQC.Label {
+                            visible: win.links.length === 0
+                            text: Tr.t("None yet")
+                            opacity: 0.7
+                        }
+                        Repeater {
+                            model: win.links
+                            delegate: RowLayout {
+                                required property var modelData
+                                required property int index
+                                QQC.Label {
+                                    Layout.preferredWidth: 220
+                                    elide: Text.ElideRight
+                                    text: (modelData.name || L.linkName(modelData.url)) + "  ·  " + L.linkName(modelData.url)
+                                }
+                                QQC.ToolButton {
+                                    icon.name: "go-up"
+                                    text: Tr.t("Move up")
+                                    display: QQC.AbstractButton.IconOnly
+                                    enabled: index > 0
+                                    QQC.ToolTip.text: text
+                                    QQC.ToolTip.visible: hovered
+                                    onClicked: win.saveLinks(win.moved(win.links, index, index - 1))
+                                }
+                                QQC.ToolButton {
+                                    icon.name: "edit-delete-remove"
+                                    text: Tr.t("Remove")
+                                    display: QQC.AbstractButton.IconOnly
+                                    QQC.ToolTip.text: text
+                                    QQC.ToolTip.visible: hovered
+                                    onClicked: win.saveLinks(win.links.filter((_, i) => i !== index))
+                                }
+                            }
+                        }
+                    }
+                    QQC.TextField {
+                        id: linkAddress
+                        Kirigami.FormData.label: Tr.t("Add a link:")
+                        Layout.preferredWidth: 280
+                        placeholderText: Tr.t("Site or folder, e.g. ~/Documents")
+                        onAccepted: addLink.clicked()
+                    }
+                    RowLayout {
+                        QQC.TextField {
+                            id: linkName
+                            Layout.preferredWidth: 200
+                            placeholderText: Tr.t("Name (optional)")
+                            onAccepted: addLink.clicked()
+                        }
+                        QQC.Button {
+                            id: addLink
+                            text: Tr.t("Add")
+                            icon.name: "list-add"
+                            enabled: linkAddress.text.trim() !== ""
+                            onClicked: {
+                                const url = L.linkUrl(linkAddress.text, StandardPaths.writableLocation(StandardPaths.HomeLocation).toString())
+                                win.saveLinks(win.links.concat([{ name: linkName.text.trim(), url: url }]))
+                                linkAddress.clear()
+                                linkName.clear()
+                            }
+                        }
+                    }
+                    QQC.Label {
+                        text: Tr.t("They open from the island: ⋯ → Quick links.")
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                    }
+                }
+            }
+            Page {
+                title: Tr.t("General")
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    QQC.ComboBox {
+                        id: languageBox
+                        objectName: "language"
+                        Kirigami.FormData.label: Tr.t("Language:")
+                        textRole: "text"
+                        valueRole: "value"
+                        // Arabic first, since that is what the island is built for.
+                        model: [
+                            { text: "العربية", value: "ar" },
+                            { text: "English", value: "en" },
+                            { text: Tr.t("Follow Plasma"), value: "system" }
+                        ]
+                        currentIndex: indexOfValue(Tr.language)
+                        onActivated: Tr.language = currentValue
+                    }
+                    QQC.Switch {
+                        objectName: "hijri"
+                        Kirigami.FormData.label: Tr.t("Hijri date:")
+                        checked: Tr.hijri
+                        onToggled: Tr.hijri = checked
+                    }
+                    QQC.Switch {
+                        objectName: "arabicDigits"
+                        Kirigami.FormData.label: Tr.t("Arabic digits:")
+                        enabled: Tr.hijri
+                        checked: Tr.arabicDigits
+                        onToggled: Tr.arabicDigits = checked
+                    }
+                    QQC.Switch {
+                        Kirigami.FormData.label: Tr.t("Start at login:")
+                        enabled: win.appConfig !== null
+                        checked: win.appConfig ? win.appConfig.autostart : false
+                        onToggled: if (win.appConfig) win.appConfig.autostart = checked
+                    }
+                    QQC.Button {
+                        objectName: "tourAgain"
+                        Kirigami.FormData.label: Tr.t("Getting started:")
+                        text: Tr.t("Show the tour again")
+                        icon.name: "help-hint"
+                        onClicked: win.tourRequested()
+                    }
+                    QQC.Button {
+                        text: Tr.t("Reset to defaults")
+                        icon.name: "edit-reset"
+                        onClicked: win.prefs.reset()
+                    }
+                    QQC.Label {
+                        text: Tr.t("Your calendars and animation file are kept.")
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                    }
+                }
+            }
+        }
+    }
+
+    function setPrayerAdjust(index, value) {
+        const list = L.toList(win.prefs.prayer.adjust).map(Number)
+        while (list.length < 5)
+            list.push(0)
+        list[index] = value
+        win.prefs.prayer.adjust = list
+    }
+
+    function findCity(name) {
+        cityStatus.text = "Looking…"
+        const xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE)
+                return
+            let hit = null
+            try {
+                const results = JSON.parse(xhr.responseText).results
+                hit = results && results.length ? results[0] : null
+            } catch (e) {}
+            if (xhr.status !== 200 || !hit) {
+                cityStatus.text = xhr.status === 200 ? "No city found with that name" : "Couldn't search right now"
+                return
+            }
+            win.prefs.weather.latitude = hit.latitude
+            win.prefs.weather.longitude = hit.longitude
+            win.prefs.weather.country = hit.country_code || ""
+            win.prefs.weather.city = hit.name
+            cityStatus.text = "Using " + hit.name + (hit.country ? ", " + hit.country : "")
+            cityField.clear()
+        }
+        xhr.open("GET", "https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(name))
+        xhr.send()
+    }
+
+    // The setting a search result led to, flashed for a moment.
+    Rectangle {
+        id: flash
+        property var target: null
+        parent: win.contentItem
+        z: 100
+        radius: 6
+        color: "transparent"
+        border.color: Kirigami.Theme.highlightColor
+        border.width: 2
+        opacity: 0
+        SequentialAnimation {
+            id: flashAnim
+            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: 120 }
+            PauseAnimation { duration: 900 }
+            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 400 }
+        }
+    }
+
+    component Page: QQC.ScrollView {
+        id: pageView
+        property string title
+        default property alias content: column.data
+        contentWidth: availableWidth
+        ColumnLayout {
+            id: column
+            width: pageView.availableWidth
+            spacing: Kirigami.Units.largeSpacing
+            Kirigami.Heading {
+                Layout.topMargin: Kirigami.Units.largeSpacing * 2
+                Layout.leftMargin: Kirigami.Units.largeSpacing * 3
+                text: pageView.title
+                level: 2
+            }
+        }
+    }
+
+    // One of the theme's own colours; "" follows the island's colour.
+    component ColorRow: RowLayout {
+        id: colorRow
+        required property string key
+        readonly property string value: win.prefs.style[key]
+        signal picked(string c)
+        onPicked: c => win.prefs.style[key] = c
+        objectName: key
+        spacing: 8
+        Rectangle {
+            visible: colorRow.value !== ""
+            Layout.preferredWidth: 26
+            Layout.preferredHeight: 26
+            radius: 13
+            color: colorRow.value || "transparent"
+            border.width: 1
+            border.color: Kirigami.Theme.disabledTextColor
+        }
+        QQC.Label {
+            visible: colorRow.value === ""
+            text: Tr.t("Automatic")
+        }
+        QQC.Button {
+            text: Tr.t("Custom…")
+            icon.name: "color-picker"
+            onClicked: colorDialog.open()
+        }
+        QQC.Button {
+            objectName: "automatic"
+            visible: colorRow.value !== ""
+            text: Tr.t("Automatic")
+            onClicked: colorRow.picked("")
+        }
+        ColorDialog {
+            id: colorDialog
+            title: Tr.t("Choose a colour")
+            selectedColor: colorRow.value || "#808080"
+            onAccepted: colorRow.picked(selectedColor.toString().slice(0, 7))
+        }
+    }
+
+    component SliderRow: RowLayout {
+        id: row
+        property int from
+        property int to
+        property int value
+        property string suffix
+        signal moved(int v)
+        QQC.Slider {
+            Layout.preferredWidth: 200
+            from: row.from
+            to: row.to
+            stepSize: 1
+            value: row.value
+            onMoved: row.moved(Math.round(value))
+        }
+        QQC.Label {
+            text: row.value + row.suffix
+            Layout.minimumWidth: 60
+        }
+    }
+}

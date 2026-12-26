@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Kheet Island</title>
+  <!-- A dark pill joined to the top edge, with the accent as a tint inside it. -->
+  <path d="M8 0h48a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#111113"/>
+  <rect x="14" y="10" width="22" height="10" rx="5" fill="#0a84ff" opacity="0.55"/>
+  <circle cx="45" cy="15" r="4" fill="#ffffff" opacity="0.85"/>
+</svg>

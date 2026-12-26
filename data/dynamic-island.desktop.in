@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=الجزيرة
+Name[en]=Kheet Island
+GenericName=Dynamic Island
+GenericName[ar]=الجزيرة الديناميكية
+Comment=موسيقى وتنبيهات وأدوات في شريط أعلى الشاشة
+Comment[en]=Music, alerts and quick tools in a notch at the top of the screen
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/dynamic-island
+Icon=dynamic-island
+Terminal=false
+Categories=Utility;
+Keywords=island;notch;now playing;volume;notifications;
+Keywords[ar]=جزيرة;موسيقى;تنبيهات;
+X-KDE-autostart-after=panel
+X-KDE-DBUS-Restricted-Interfaces=org.kde.kwin.ColorPicker

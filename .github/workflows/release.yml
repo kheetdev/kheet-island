@@ -1,0 +1,70 @@
+name: build and release
+
+# The island is built here, on Arch, in a container that has root, so nobody has to install a
+# compiler on their own machine. A tag produces the release asset that install.sh downloads.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  arch:
+    name: build on Arch
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Update the keyring and install the build dependencies
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm --needed \
+            base-devel cmake ninja git dbus \
+            qt6-base qt6-declarative qt6-shadertools qt6-wayland qt6-tools \
+            layer-shell-qt kirigami kcalendarcore kguiaddons kconfig kidletime \
+            kglobalaccel kwindowsystem plasma-workspace plasma-pa
+
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DBUILD_TESTING=ON
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Stage the release
+        run: |
+          mkdir -p stage
+          DESTDIR="$PWD/stage" cmake --install build
+          # install.sh expects bin/, share/ and VERSION at the top of the archive.
+          rm -rf dist && mkdir -p dist
+          cp -r stage/usr/bin dist/
+          cp -r stage/usr/share dist/
+          printf '%s\n' "${GITHUB_REF_NAME}" > dist/VERSION
+          tar -czf kheet-island-x86_64.tar.gz -C dist .
+          sha256sum kheet-island-x86_64.tar.gz > kheet-island-x86_64.tar.gz.sha256
+          echo "--- contents ---"
+          tar -tzf kheet-island-x86_64.tar.gz
+
+      - name: Check the binary links what the island needs
+        run: |
+          ldd dist/bin/dynamic-island | grep -E 'KF6|LayerShell|Qt6' | head -20
+          ! ldd dist/bin/dynamic-island | grep 'not found'
+
+      - name: Attach to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            kheet-island-x86_64.tar.gz
+            kheet-island-x86_64.tar.gz.sha256
+          generate_release_notes: true
