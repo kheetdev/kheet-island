@@ -128,7 +128,7 @@ check "$(absent "$P/share/applications/dynamic-island.desktop")" "app entry remo
 check "$(absent "$P/share/applications/kheet-island-toggle.desktop")" "toggle entry removed"
 check "$(absent "$P/share/icons/hicolor/scalable/apps/dynamic-island.svg")" "icon removed"
 check "$(absent "$P/share/dynamic-island")" "data folder removed"
-check "$(absent "$FAKE_HOME/.config/dynamic-island.conf")" "settings removed"
+check "$(absent "$FAKE_HOME/.config/kheet-island.conf")" "settings removed"
 check "$(absent "$FAKE_HOME/.local/share/dynamic-island")" "user data removed"
 
 leftover=$(find "$FAKE_HOME" -mindepth 1 \( -path "$FAKE_HOME/.cache" -o -path "$FAKE_HOME/.local" -o -path "$FAKE_HOME/.config" \) -prune -o -type f -print 2>/dev/null | grep -i island || true)
@@ -138,10 +138,10 @@ check "$([ -z "$leftover" ] && echo 1 || echo 0)" "nothing named island left in 
 say "uninstall --keep-settings"
 HOME="$FAKE_HOME" KHEET_ISLAND_RELEASE_BASE="file://$RELEASE" bash "$HERE/install.sh" --no-start >/dev/null 2>&1
 mkdir -p "$FAKE_HOME/.local/share/dynamic-island" "$FAKE_HOME/.config"
-echo "language=ar" > "$FAKE_HOME/.config/dynamic-island.conf"
+echo "language=ar" > "$FAKE_HOME/.config/kheet-island.conf"
 echo '{"tasks":[]}' > "$FAKE_HOME/.local/share/dynamic-island/todo.json"
 HOME="$FAKE_HOME" bash "$HERE/install.sh" --uninstall --keep-settings >/dev/null 2>&1
-check "$(exists "$FAKE_HOME/.config/dynamic-island.conf")" "settings kept with --keep-settings"
+check "$(exists "$FAKE_HOME/.config/kheet-island.conf")" "settings kept with --keep-settings"
 check "$(exists "$FAKE_HOME/.local/share/dynamic-island/todo.json")" "tasks kept with --keep-settings"
 check "$(absent "$P/bin/kheet-island")" "launcher still removed with --keep-settings"
 

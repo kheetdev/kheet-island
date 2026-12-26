@@ -4,16 +4,51 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSettings>
 #include <QStandardPaths>
 
 QString AppConfig::defaultPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/dynamic-island.conf");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+         + QStringLiteral("/kheet-island.conf");
 }
 
 QString AppConfig::autostartPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/autostart/dynamic-island.desktop");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+         + QStringLiteral("/autostart/kheet-island.desktop");
+}
+
+QString AppConfig::olderPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+         + QStringLiteral("/dynamic-island.conf");
+}
+
+void AppConfig::migrateFromOlderApp()
+{
+    const QString ours = defaultPath();
+    const QString older = olderPath();
+    if (QFile::exists(ours) || !QFile::exists(older))
+        return;
+
+    QSettings from(older, QSettings::IniFormat);
+    QSettings to(ours, QSettings::IniFormat);
+    const QStringList groups = from.childGroups();
+    for (const QString &group : groups) {
+        if (group == QLatin1String("general"))
+            continue;
+        from.beginGroup(group);
+        to.beginGroup(group);
+        const QStringList keys = from.childKeys();
+        for (const QString &key : keys)
+            to.setValue(key, from.value(key));
+        to.endGroup();
+        from.endGroup();
+    }
+    to.setValue(QStringLiteral("migration/from"), QStringLiteral("dynamic-island.conf"));
+    to.sync();
+    QFile::setPermissions(ours, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
 }
 
 AppConfig::AppConfig(QObject *parent)

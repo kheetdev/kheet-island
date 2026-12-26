@@ -37,6 +37,7 @@ int main(int argc, char *argv[])
     // The interface speaks Arabic unless another language was picked in Settings. Read here so the
     // first frame is already right: dates, month names and the direction of the layout all follow
     // the default locale. Tr owns the setting afterwards; this only sets the starting point.
+    AppConfig::migrateFromOlderApp();
     const QString configPath = AppConfig::defaultPath();
     QString language = QStringLiteral("ar");
     {

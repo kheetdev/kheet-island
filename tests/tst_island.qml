@@ -1470,7 +1470,16 @@ Item {
             panel.now = () => new Date(2026, 9, 23, 9, 5)
             panel.refreshClock()
             compare(findChild(island, "panelTime").text, "09:05")
-            compare(findChild(island, "panelDate").text, Qt.formatDate(new Date(2026, 9, 23), "ddd d MMM"))
+            // The panel shows the Gregorian date and, by default, the Hijri one from the Umm al-Qura
+            // table beside it. 23 October 2026 is 12 Jumada al-Ula 1448.
+            const date = findChild(island, "panelDate")
+            compare(date.text, "Fri 23 Oct · 12 جمادى الأولى 1448")
+
+            // With the Hijri switch off, the Gregorian date stands alone.
+            Tr.hijri = false
+            compare(date.text, "Fri 23 Oct")
+            Tr.hijri = true
+            compare(date.text, "Fri 23 Oct · 12 جمادى الأولى 1448")
 
             island.panelTime = false
             compare(findChild(island, "panelTime").visible, false)

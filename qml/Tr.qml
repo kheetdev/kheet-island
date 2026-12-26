@@ -42,7 +42,8 @@ QtObject {
     // Right to left is Arabic. Everything that lays itself out asks this.
     readonly property bool rtl: effectiveLanguage === "ar"
 
-    // For Qt.formatDate and friends: the month and day names come from here.
+    // For the date formatting: the month and day names come from here. Pass it to a date's
+    // toLocaleDateString(date, format); Qt.formatDate takes no locale and warns if given one.
     readonly property var qtLocale: Qt.locale(effectiveLanguage === "ar" ? "ar" : "en")
 
     function t(text) {

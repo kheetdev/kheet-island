@@ -152,17 +152,18 @@ uninstall() {
     rmdir "$DATADIR" 2>/dev/null || true
     remove_if_present "$LIBDIR"
 
-    # The island also writes an autostart entry of its own when "start at login" is on.
-    remove_if_present "$CONFIG_HOME/autostart/$UPSTREAM_NAME.desktop"
+    # The island also writes an autostart entry of its own when "start at login" is on. It is named
+    # after this app, so an older dynamic-island install keeps its own.
+    remove_if_present "$CONFIG_HOME/autostart/$APP.desktop"
     remove_if_present "$CACHE_HOME/$UPSTREAM_NAME"
 
     if [ "$KEEP_SETTINGS" = 1 ]; then
         say "Your settings are still here"
-        note "$CONFIG_HOME/$UPSTREAM_NAME.conf"
+        note "$CONFIG_HOME/$APP.conf"
         note "$DATA_HOME/$UPSTREAM_NAME/"
     else
         say "Removing your settings, notes, tasks and themes"
-        remove_if_present "$CONFIG_HOME/$UPSTREAM_NAME.conf"
+        remove_if_present "$CONFIG_HOME/$APP.conf"
         remove_if_present "$DATA_HOME/$UPSTREAM_NAME"
     fi
 

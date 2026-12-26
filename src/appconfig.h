@@ -24,6 +24,15 @@ public:
     static QString defaultPath();
     static QString autostartPath();
 
+    // The settings file the older dynamic-island app wrote to, at the same place ours used to be.
+    static QString olderPath();
+
+    // Copies an older app's settings into ours, once, the first time we run. Everything except the
+    // general group: that is where the language, the Hijri switch and the digits live, the older
+    // app had none of them, and inheriting a leftover "language=en" is how an Arabic-first install
+    // came up in English with no Hijri date.
+    static void migrateFromOlderApp();
+
 Q_SIGNALS:
     void autostartChanged();
 

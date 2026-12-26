@@ -231,7 +231,7 @@ Item {
             // Dropped when a wide open tab leaves no room beside the time.
             visible: panel.showDate && clockRow.gap >= (panel.showTime ? parent.children[0].implicitWidth + 8 : 0) + implicitWidth + 24
             // The Gregorian date, and the Hijri one from the Umm al-Qura table beside it.
-            text: Qt.formatDate(panel.clock, "ddd d MMM", Tr.qtLocale)
+            text: panel.clock.toLocaleDateString(Tr.qtLocale, "ddd d MMM")
                   + (Tr.hijri ? " · " + Hijri.fromDate(panel.clock, Tr.arabicDigits) : "")
             color: palette.placeholderText
             font.pixelSize: 13

@@ -29,7 +29,7 @@ Column {
 
     // The month's name in the interface's language, and the Hijri months it covers. A Gregorian
     // month usually spans two Hijri months, so both are named: "رجب – شعبان ١٤٤٨".
-    readonly property string monthTitle: Qt.formatDate(new Date(year, month0, 1), "MMMM yyyy", Tr.qtLocale)
+    readonly property string monthTitle: new Date(year, month0, 1).toLocaleDateString(Tr.qtLocale, "MMMM yyyy")
     readonly property string hijriTitle: {
         if (!Tr.hijri)
             return ""
