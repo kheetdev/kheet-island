@@ -38,6 +38,12 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      # Fatal, and before anything is built: a file that is in qml/ but not in QML_FILES is in the
+      # source tree and not in the installed module. The tests cannot see it, because they run
+      # against the tree. v0.1.7 and v0.1.8 shipped that way and drew nothing.
+      - name: Every file in qml/ is in the module
+        run: sh tools/check-qml-files.sh CMakeLists.txt
+
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
