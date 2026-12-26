@@ -62,18 +62,18 @@ for f in $listed; do
 done
 
 if [ -n "$build_dir" ]; then
-    qmldir=$(find "$build_dir" -name qmldir -path '*Island*' 2>/dev/null | head -1)
-    if [ -z "$qmldir" ]; then
-        echo "FAIL: no generated module qmldir under $build_dir (was the module built?)" >&2
+    # The resource is what actually gets compiled into the binary: CMake writes one qrc per module
+    # and every QML_FILES entry appears in it under its path. The generated qmldir is not the right
+    # thing to check here: it lists types, so it never mentions a .js file at all.
+    qrc=$(find "$build_dir" -name '*_raw_qml_*.qrc' 2>/dev/null | head -1)
+    if [ -z "$qrc" ]; then
+        echo "FAIL: no generated QML module resource under $build_dir (was the module built?)" >&2
         status=1
     else
-        echo "checked against $qmldir"
+        echo "checked against $qrc"
         for f in $have; do
-            case " $allowed " in
-                *" $f "*) continue ;;
-            esac
-            if ! grep -qE "^[a-z]*[A-Za-z]* *[0-9.]* *$f\$|^singleton [A-Za-z]* [0-9.]* $f\$|(^| )$f( |\$)" "$qmldir"; then
-                echo "FAIL: qml/$f is not in the generated module qmldir" >&2
+            if ! grep -q "alias=\"qml/$f\"" "$qrc"; then
+                echo "FAIL: qml/$f is not in the generated module resource" >&2
                 status=1
             fi
         done
